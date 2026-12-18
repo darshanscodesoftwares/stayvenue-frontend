@@ -1,3 +1,4 @@
+import { demoMode } from '@/services/demoMode';
 import { useTranslation } from '@/i18n/useLanguage';
 import { currency, displayDate, labelize } from '@/utils/format';
 import { Download, RotateCcw, Search } from 'lucide-react';
@@ -89,17 +90,19 @@ export function PaymentsTable({
                   <td>{displayDate(item.received_at)}</td>
                   <td>
                     <div className="row-actions">
-                      <button
-                        className="icon-button"
-                        aria-label={t(
-                          'Download receipt {0}',
-                          item.receipt_number,
-                        )}
-                        onClick={() => void receipt(item)}
-                        disabled={downloading === item.id}
-                      >
-                        <Download size={16} />
-                      </button>
+                      {!demoMode && (
+                        <button
+                          className="icon-button"
+                          aria-label={t(
+                            'Download receipt {0}',
+                            item.receipt_number,
+                          )}
+                          onClick={() => void receipt(item)}
+                          disabled={downloading === item.id}
+                        >
+                          <Download size={16} />
+                        </button>
+                      )}
                       {admin && Number(item.net) > 0 && (
                         <button
                           className="icon-button"

@@ -1,3 +1,5 @@
+import { demoMode } from '@/services/demoMode';
+import { printDemoInvoice } from '@/services/demoPrint';
 import { useTranslation } from '@/i18n/useLanguage';
 import { displayDate } from '@/utils/format';
 import { Download, Pencil, Plus, Printer } from 'lucide-react';
@@ -77,6 +79,10 @@ export function InvoiceDetail() {
   async function downloadInvoice() {
     setPending(true);
     try {
+      if (demoMode) {
+        printDemoInvoice(invoice);
+        return;
+      }
       await download(pdfPath, (invoice.number ?? 'draft-invoice') + '.pdf');
     } catch (cause) {
       toast.error(t(errorMessage(cause)));
@@ -108,14 +114,24 @@ export function InvoiceDetail() {
             >
               <Download size={16} /> PDF
             </button>
-            <a
-              className="button secondary"
-              href={api.getUri({ url: pdfPath, params: { inline: true } })}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Printer size={16} /> {t('Print')}
-            </a>
+            {demoMode ? (
+              <button
+                type="button"
+                className="button secondary"
+                onClick={() => printDemoInvoice(invoice)}
+              >
+                <Printer size={16} /> {t('Print')}
+              </button>
+            ) : (
+              <a
+                className="button secondary"
+                href={api.getUri({ url: pdfPath, params: { inline: true } })}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Printer size={16} /> {t('Print')}
+              </a>
+            )}
             {invoice.status === 'draft' && (
               <button
                 className="button primary"
