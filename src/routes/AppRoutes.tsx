@@ -1,5 +1,6 @@
 import { useTranslation } from '@/i18n/useLanguage';
 import axios from 'axios';
+import { demoMode } from '@/services/demoMode';
 import { lazy, Suspense, useEffect } from 'react';
 import { Link, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { ErrorState, Loading } from '@/components/ui/Workspace';
@@ -105,7 +106,10 @@ export function AppRoutes({ appName }: { appName: string }) {
       .then((account) => dispatch(signedIn(account)))
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
-        if (axios.isAxiosError(cause) && cause.response?.status === 401)
+        if (
+          (axios.isAxiosError(cause) && cause.response?.status === 401) ||
+          (demoMode && cause instanceof Error && 'demoUnauthorized' in cause)
+        )
           dispatch(signedOut());
         else dispatch(sessionError(errorMessage(cause)));
       });

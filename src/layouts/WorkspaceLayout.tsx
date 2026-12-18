@@ -1,4 +1,5 @@
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
+import { demoMode } from '@/services/demoMode';
 import { useTranslation } from '@/i18n/useLanguage';
 import type { WorkspaceContext } from '@/hooks/useWorkspace';
 import {
@@ -179,6 +180,11 @@ export function WorkspaceLayout({ appName }: { appName: string }) {
           </div>
         </header>
         <main className="workspace-content">
+          {demoMode && (
+            <div className="notice mb-3" role="status">
+              Sample demonstration · Data is stored only in this browser.
+            </div>
+          )}
           {base === '/setup' && user?.role === 'admin' && (
             <nav
               className="mini-actions mb-4"
