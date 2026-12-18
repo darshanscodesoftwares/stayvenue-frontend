@@ -1,0 +1,277 @@
+import { useTranslation } from '@/i18n/useLanguage';
+import { displayDate } from '@/utils/format';
+import { Download, Pencil, Plus, Printer } from 'lucide-react';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { RecordPayment } from '@/components/forms/RecordPayment';
+import {
+  FinancialLines,
+  FinancialSummary,
+} from '@/components/tables/FinancialLines';
+import {
+  Badge,
+  Dialog,
+  ErrorState,
+  Field,
+  Loading,
+  PageTitle,
+} from '@/components/ui/Workspace';
+import { PaymentsTable } from '@/features/payments/PaymentsPage';
+import { useAppSelector } from '@/hooks/store';
+import { useQuery } from '@/hooks/useQuery';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import { api, download, errorMessage, save } from '@/services/api';
+import type { Invoice } from '@/types/workspace';
+
+export function InvoiceDetail() {
+  const t = useTranslation();
+  const { id } = useParams();
+  const { settings } = useWorkspace();
+  const admin = useAppSelector(
+    (state) => state.session.account?.role === 'admin',
+  );
+  const result = useQuery<Invoice>('/invoices/' + id);
+  const [dialog, setDialog] = useState<'payment' | 'cancel' | 'issue' | null>(
+    null,
+  );
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  if (result.loading) return <Loading />;
+  if (!result.data)
+    return (
+      <ErrorState
+        message={result.error ?? t('Invoice unavailable.')}
+        retry={result.reload}
+      />
+    );
+  const invoice = result.data;
+  function close() {
+    setError('');
+    setDialog(null);
+  }
+  async function action(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setError('');
+    const cancel = dialog === 'cancel';
+    const input = cancel
+      ? Object.fromEntries(new FormData(event.currentTarget))
+      : {};
+    try {
+      await save(
+        '/invoices/' + invoice.id + (cancel ? '/cancel' : '/issue'),
+        input,
+      );
+      toast.success(cancel ? t('Invoice cancelled') : t('Invoice issued'));
+      close();
+      result.reload();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setPending(false);
+    }
+  }
+  const pdfPath = '/invoices/' + invoice.id + '/pdf';
+  async function downloadInvoice() {
+    setPending(true);
+    try {
+      await download(pdfPath, (invoice.number ?? 'draft-invoice') + '.pdf');
+    } catch (cause) {
+      toast.error(t(errorMessage(cause)));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <>
+      <PageTitle
+        title={invoice.number ?? t('Draft invoice')}
+        back="/invoices"
+        description={`${invoice.customer.name} · ${displayDate(invoice.invoice_day)}`}
+        actions={
+          <>
+            {invoice.status === 'draft' && (
+              <Link
+                className="button secondary"
+                to={'/invoices/' + invoice.id + '/edit'}
+              >
+                <Pencil size={16} /> {t('Edit draft')}
+              </Link>
+            )}
+            <button
+              className="button secondary"
+              disabled={pending}
+              onClick={() => void downloadInvoice()}
+            >
+              <Download size={16} /> PDF
+            </button>
+            <a
+              className="button secondary"
+              href={api.getUri({ url: pdfPath, params: { inline: true } })}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Printer size={16} /> {t('Print')}
+            </a>
+            {invoice.status === 'draft' && (
+              <button
+                className="button primary"
+                disabled={pending}
+                onClick={() => setDialog('issue')}
+              >
+                {t('Issue invoice')}
+              </button>
+            )}
+            {invoice.status === 'issued' && Number(invoice.balance) > 0 && (
+              <button
+                className="button primary"
+                disabled={!settings || pending}
+                onClick={() => setDialog('payment')}
+              >
+                <Plus size={17} /> {t('Record payment')}
+              </button>
+            )}
+          </>
+        }
+      />
+      <div className="details-grid">
+        <div className="details-column">
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>{t('Itemized charges')}</h2>
+              <Badge value={invoice.status} />
+            </div>
+            <FinancialLines items={invoice.items} code={invoice.currency} />
+          </section>
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>{t('Invoice payments')}</h2>
+            </div>
+            <PaymentsTable
+              items={invoice.payments}
+              afterChange={result.reload}
+            />
+          </section>
+        </div>
+        <div className="details-column">
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>{t('Invoice totals')}</h2>
+              <Badge value={invoice.payment_status} />
+            </div>
+            <div className="panel-body">
+              <FinancialSummary data={invoice} />
+            </div>
+          </section>
+          <section className="panel">
+            <div className="panel-heading">
+              <h2>{t('Billing details')}</h2>
+            </div>
+            <div className="panel-body">
+              <dl className="summary-list">
+                <div>
+                  <dt>{t('Customer')}</dt>
+                  <dd>
+                    <Link
+                      className="record-link"
+                      to={'/customers/' + invoice.customer_id}
+                    >
+                      {invoice.customer.name}
+                    </Link>
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t('Invoice date')}</dt>
+                  <dd>{displayDate(invoice.invoice_day)}</dd>
+                </div>
+                <div>
+                  <dt>{t('Booking')}</dt>
+                  <dd>
+                    {invoice.booking_id ? (
+                      <Link
+                        className="record-link"
+                        to={'/bookings/' + invoice.booking_id}
+                      >
+                        {invoice.booking_reference}
+                      </Link>
+                    ) : (
+                      t('Direct invoice')
+                    )}
+                  </dd>
+                </div>
+                {invoice.cancelled_reason && (
+                  <div>
+                    <dt>{t('Cancellation reason')}</dt>
+                    <dd>{invoice.cancelled_reason}</dd>
+                  </div>
+                )}
+              </dl>
+              {admin && invoice.status !== 'cancelled' && (
+                <button
+                  className="button secondary mt-4"
+                  disabled={pending}
+                  onClick={() => setDialog('cancel')}
+                >
+                  {t('Cancel invoice')}
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
+      </div>
+      {dialog === 'payment' && settings && (
+        <RecordPayment
+          parentId={invoice.id}
+          parentType="invoice"
+          amountDue={invoice.balance}
+          code={invoice.currency}
+          methods={settings.payment_methods}
+          onClose={close}
+          onSaved={() => {
+            close();
+            result.reload();
+          }}
+        />
+      )}
+      {(dialog === 'cancel' || dialog === 'issue') && (
+        <Dialog
+          title={dialog === 'cancel' ? t('Cancel invoice') : t('Issue invoice')}
+          onClose={close}
+          onSubmit={action}
+          submit={
+            dialog === 'cancel' ? t('Cancel invoice') : t('Issue invoice')
+          }
+          sample={
+            dialog === 'cancel'
+              ? { reason: 'Sample invoice cancellation.' }
+              : undefined
+          }
+          pending={pending}
+          error={error}
+        >
+          {dialog === 'cancel' ? (
+            <>
+              <p>
+                {t(
+                  'The invoice will remain in the billing history with its cancellation reason.',
+                )}
+              </p>
+              <Field label={t('Cancellation reason')}>
+                <input name="reason" required maxLength={160} />
+              </Field>
+            </>
+          ) : (
+            <p>
+              {t(
+                'Issuing assigns an invoice number and locks the itemized charges, customer details, and business details.',
+              )}
+            </p>
+          )}
+        </Dialog>
+      )}
+    </>
+  );
+}

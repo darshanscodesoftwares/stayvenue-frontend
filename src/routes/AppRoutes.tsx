@@ -1,0 +1,186 @@
+import { useTranslation } from '@/i18n/useLanguage';
+import axios from 'axios';
+import { lazy, Suspense, useEffect } from 'react';
+import { Link, Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { ErrorState, Loading } from '@/components/ui/Workspace';
+import {
+  sessionError,
+  signedIn,
+  signedOut,
+  type Account,
+} from '@/features/auth/session';
+import { useAppDispatch, useAppSelector } from '@/hooks/store';
+import { useWorkspace } from '@/hooks/useWorkspace';
+import { WorkspaceLayout } from '@/layouts/WorkspaceLayout';
+import { errorMessage, get } from '@/services/api';
+
+const StaffPage = lazy(() =>
+  import('@/features/staff/StaffPage').then((module) => ({
+    default: module.StaffPage,
+  })),
+);
+const SettingsPage = lazy(() =>
+  import('@/features/settings/SettingsPage').then((module) => ({
+    default: module.SettingsPage,
+  })),
+);
+const CatalogPage = lazy(() =>
+  import('@/features/rooms/CatalogPage').then((module) => ({
+    default: module.CatalogPage,
+  })),
+);
+const ReportsPage = lazy(() =>
+  import('@/features/reports/ReportsPage').then((module) => ({
+    default: module.ReportsPage,
+  })),
+);
+const PaymentsPage = lazy(() =>
+  import('@/features/payments/PaymentsPage').then((module) => ({
+    default: module.PaymentsPage,
+  })),
+);
+const InvoiceList = lazy(() =>
+  import('@/features/invoices/InvoiceList').then((module) => ({
+    default: module.InvoiceList,
+  })),
+);
+const InvoiceEditor = lazy(() =>
+  import('@/features/invoices/InvoiceEditor').then((module) => ({
+    default: module.InvoiceEditor,
+  })),
+);
+const InvoiceDetail = lazy(() =>
+  import('@/features/invoices/InvoiceDetail').then((module) => ({
+    default: module.InvoiceDetail,
+  })),
+);
+const CustomerPage = lazy(() =>
+  import('@/features/customers/CustomerPage').then((module) => ({
+    default: module.CustomerPage,
+  })),
+);
+const BookingList = lazy(() =>
+  import('@/features/bookings/BookingList').then((module) => ({
+    default: module.BookingList,
+  })),
+);
+const BookingEditor = lazy(() =>
+  import('@/features/bookings/BookingEditor').then((module) => ({
+    default: module.BookingEditor,
+  })),
+);
+const LoginPage = lazy(() =>
+  import('@/features/auth/LoginPage').then((module) => ({
+    default: module.LoginPage,
+  })),
+);
+const BookingDetail = lazy(() =>
+  import('@/features/bookings/BookingDetail').then((module) => ({
+    default: module.BookingDetail,
+  })),
+);
+const DashboardPage = lazy(() =>
+  import('@/features/dashboard/DashboardPage').then((module) => ({
+    default: module.DashboardPage,
+  })),
+);
+function Admin() {
+  const t = useTranslation();
+  const account = useAppSelector((state) => state.session.account);
+  const workspace = useWorkspace();
+  return account?.role === 'admin' ? (
+    <Outlet context={workspace} />
+  ) : (
+    <ErrorState message={t('Administrator access is required.')} />
+  );
+}
+
+export function AppRoutes({ appName }: { appName: string }) {
+  const t = useTranslation();
+  const dispatch = useAppDispatch();
+  const session = useAppSelector((state) => state.session);
+  useEffect(() => {
+    const controller = new AbortController();
+    void get<Account>('/auth/session', controller.signal)
+      .then((account) => dispatch(signedIn(account)))
+      .catch((cause: unknown) => {
+        if (controller.signal.aborted) return;
+        if (axios.isAxiosError(cause) && cause.response?.status === 401)
+          dispatch(signedOut());
+        else dispatch(sessionError(errorMessage(cause)));
+      });
+    const expired = () =>
+      dispatch(sessionError('Your session expired. Sign in to continue.'));
+    window.addEventListener('stayvenue:session-expired', expired);
+    return () => {
+      controller.abort();
+      window.removeEventListener('stayvenue:session-expired', expired);
+    };
+  }, [dispatch]);
+  if (!session.checked) return <Loading label={t('Opening StayVenue…')} />;
+  if (!session.account)
+    return (
+      <Suspense fallback={<Loading label={t('Opening StayVenue…')} />}>
+        <LoginPage appName={appName} sessionIssue={session.error} />
+      </Suspense>
+    );
+  return (
+    <Routes>
+      <Route element={<WorkspaceLayout appName={appName} />}>
+        <Route index element={<DashboardPage />} />
+        <Route path="login" element={<Navigate to="/" replace />} />
+        <Route path="bookings" element={<BookingList />} />
+        <Route path="bookings/new" element={<BookingEditor />} />
+        <Route path="bookings/:id" element={<BookingDetail />} />
+        <Route path="bookings/:id/edit" element={<BookingEditor />} />
+        <Route path="rooms" element={<CatalogPage entity="rooms" />} />
+        <Route
+          path="room-categories"
+          element={<CatalogPage entity="room-categories" />}
+        />
+        <Route
+          path="event-halls"
+          element={<CatalogPage entity="event-halls" />}
+        />
+        <Route path="services" element={<CatalogPage entity="services" />} />
+        <Route path="customers" element={<CatalogPage entity="customers" />} />
+        <Route path="customers/:id" element={<CustomerPage />} />
+        <Route path="invoices" element={<InvoiceList />} />
+        <Route path="invoices/new" element={<InvoiceEditor />} />
+        <Route path="invoices/:id" element={<InvoiceDetail />} />
+        <Route path="invoices/:id/edit" element={<InvoiceEditor />} />
+        <Route path="payments" element={<PaymentsPage />} />
+        <Route path="expenses" element={<CatalogPage entity="expenses" />} />
+        <Route path="reports" element={<ReportsPage />} />
+        <Route element={<Admin />}>
+          <Route path="staff" element={<StaffPage />} />
+          <Route path="settings" element={<Navigate to="/setup" replace />} />
+          <Route path="setup" element={<SettingsPage />} />
+          <Route
+            path="setup/rooms"
+            element={<CatalogPage entity="rooms" simpleSetup />}
+          />
+          <Route
+            path="setup/room-categories"
+            element={<CatalogPage entity="room-categories" simpleSetup />}
+          />
+          <Route
+            path="setup/event-halls"
+            element={<CatalogPage entity="event-halls" simpleSetup />}
+          />
+        </Route>
+        <Route
+          path="*"
+          element={
+            <div className="state-box">
+              <h1>{t('Page not found')}</h1>
+              <Link className="button secondary" to="/">
+                {t('Return to Today')}
+              </Link>
+            </div>
+          }
+        />
+      </Route>
+    </Routes>
+  );
+}

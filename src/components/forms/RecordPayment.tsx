@@ -1,0 +1,187 @@
+import { useTranslation } from '@/i18n/useLanguage';
+import { currency, labelize } from '@/utils/format';
+import { useState } from 'react';
+import type { FormEvent } from 'react';
+import toast from 'react-hot-toast';
+import { Dialog, Field } from '@/components/ui/Workspace';
+import { errorMessage, save } from '@/services/api';
+import type { Payment } from '@/types/workspace';
+
+export function RecordPayment({
+  parentId,
+  parentType,
+  amountDue,
+  code,
+  methods,
+  onClose,
+  onSaved,
+  deposit = false,
+}: {
+  parentId: string;
+  parentType: 'booking' | 'invoice';
+  amountDue: string | number;
+  code: string;
+  methods: string[];
+  onClose: () => void;
+  onSaved: () => void;
+  deposit?: boolean;
+}) {
+  const t = useTranslation();
+  const [requestId] = useState(() => crypto.randomUUID());
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setError('');
+    const payload = Object.fromEntries(new FormData(event.currentTarget));
+    try {
+      await save<Payment>('/payments', {
+        ...payload,
+        request_id: requestId,
+        parent_id: parentId,
+        parent_type: parentType,
+        kind: deposit ? 'deposit' : 'payment',
+      });
+      toast.success(
+        deposit ? t('Security deposit recorded') : t('Payment recorded'),
+      );
+      onSaved();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setPending(false);
+    }
+  }
+  const sampleAmount = deposit ? 500 : Math.min(Number(amountDue), 500);
+  return (
+    <Dialog
+      title={deposit ? t('Record security deposit') : t('Record payment')}
+      onClose={onClose}
+      onSubmit={submit}
+      submit={t('Record')}
+      pending={pending}
+      sample={
+        sampleAmount > 0 && methods[0]
+          ? {
+              amount: sampleAmount.toFixed(2),
+              method: methods[0],
+              reference: 'DEMO-' + requestId.slice(0, 8).toUpperCase(),
+              notes: 'Sample payment for testing.',
+            }
+          : undefined
+      }
+      error={error}
+    >
+      <p className="notice">
+        {deposit
+          ? t('Security deposits are tracked separately from invoice payments.')
+          : t('Outstanding balance {0}', currency(amountDue, code))}
+      </p>
+      <div className="input-grid">
+        <Field label={t('Amount ({0})', code)}>
+          <input
+            name="amount"
+            required
+            type="number"
+            min=".01"
+            max={deposit ? undefined : Number(amountDue)}
+            step=".01"
+            inputMode="decimal"
+          />
+        </Field>
+        <Field label={t('Payment method')}>
+          <select name="method" required>
+            {methods.map((method) => (
+              <option key={method} value={method}>
+                {labelize(method)}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label={t('Transaction reference')}>
+          <input name="reference" maxLength={200} />
+        </Field>
+        <Field label={t('Notes')} wide>
+          <textarea name="notes" maxLength={2000} />
+        </Field>
+      </div>
+    </Dialog>
+  );
+}
+
+export function RefundPayment({
+  payment,
+  onClose,
+  onSaved,
+}: {
+  payment: Payment;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const t = useTranslation();
+  const [requestId] = useState(() => crypto.randomUUID());
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPending(true);
+    setError('');
+    const payload = Object.fromEntries(new FormData(event.currentTarget));
+    try {
+      await save('/payments/' + payment.id + '/refunds', {
+        ...payload,
+        request_id: requestId,
+      });
+      toast.success(t('Refund recorded'));
+      onSaved();
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setPending(false);
+    }
+  }
+  return (
+    <Dialog
+      title={t('Record refund')}
+      onClose={onClose}
+      onSubmit={submit}
+      submit={t('Record refund')}
+      pending={pending}
+      sample={
+        Number(payment.net) > 0
+          ? {
+              amount: Math.min(Number(payment.net), 100).toFixed(2),
+              reference: 'DEMO-' + requestId.slice(0, 8).toUpperCase(),
+              reason: 'Sample refund for testing.',
+            }
+          : undefined
+      }
+      error={error}
+    >
+      <p className="notice">
+        {t('Available to refund on')} {payment.receipt_number}{' '}
+        {currency(payment.net, payment.currency)}
+      </p>
+      <div className="input-grid">
+        <Field label={t('Amount ({0})', payment.currency)}>
+          <input
+            name="amount"
+            required
+            type="number"
+            min=".01"
+            max={Number(payment.net)}
+            step=".01"
+            inputMode="decimal"
+          />
+        </Field>
+        <Field label={t('Transaction reference')}>
+          <input name="reference" maxLength={200} />
+        </Field>
+        <Field label={t('Reason')} wide>
+          <input name="reason" required maxLength={160} />
+        </Field>
+      </div>
+    </Dialog>
+  );
+}
