@@ -26,8 +26,95 @@ export function printDemoInvoice(invoice: Invoice) {
   )
     ? `<img src="${business.logo}" alt="">`
     : '';
-  windowRef.document.write(
-    `<!doctype html><html><head><title>${escape(invoice.number ?? 'Draft invoice')}</title><style>body{font:12px Arial;margin:30px;color:#161616}h1{text-align:center;font-size:20px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #555;padding:7px;text-align:left;vertical-align:top}th{background:#eef3ef}img{float:left;width:60px;height:60px;object-fit:contain;margin:0 10px 5px 0}.right{text-align:right}.item-area{height:230px}.header{height:110px}.footer{height:90px}@media print{button{display:none}}</style></head><body><button onclick="window.print()">Print / Save as PDF</button><h1>${invoice.status === 'draft' ? 'Draft invoice' : 'Invoice'}</h1><table><tr><td class="header">${logo}<strong>${escape(business.name)}</strong><br>${escape(business.address)}<br>${escape(business.phone)}<br>${escape(business.email)}<br>${escape(business.gstin)}</td><td>Invoice no. ${escape(invoice.number ?? 'Draft')}<br>Date ${escape(invoice.invoice_day)}<br>Booking ${escape(invoice.booking_reference ?? 'Direct')}</td></tr><tr><td colspan="2">Buyer (Bill to)<br><strong>${escape(customer.name)}</strong><br>${escape(customer.mobile)}<br>${escape(customer.email)}</td></tr></table><table><thead><tr><th>#</th><th>Room / venue / service</th><th>Duration / count</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${rows}<tr class="item-area"><td></td><td></td><td></td><td></td><td></td></tr></tbody></table><table><tr><td>Line subtotal</td><td class="right">${escape(currency(invoice.subtotal, invoice.currency))}</td></tr>${invoice.package_price !== null ? `<tr><td>Agreed package price</td><td class="right">${escape(currency(invoice.priced_subtotal, invoice.currency))}</td></tr>` : ''}<tr><td>Discount</td><td class="right">${escape(currency(invoice.discount, invoice.currency))}</td></tr><tr><td>Tax</td><td class="right">${escape(currency(invoice.tax, invoice.currency))}</td></tr><tr><td><strong>Total</strong></td><td class="right"><strong>${escape(currency(invoice.total, invoice.currency))}</strong></td></tr><tr><td>Payments received</td><td class="right">${escape(currency(invoice.paid, invoice.currency))}</td></tr><tr><td><strong>Balance due</strong></td><td class="right"><strong>${escape(currency(invoice.balance, invoice.currency))}</strong></td></tr><tr class="footer"><td>${escape(business.invoice_footer)}<br><br>Customer signature</td><td>${escape(business.bank_details)}<br><br>Authorised signature</td></tr></table></body></html>`,
-  );
+  const format = (value: unknown) => escape(currency(value, invoice.currency));
+  const totalRow = (caption: string, value: unknown, highlighted = false) =>
+    `<tr${highlighted ? ' class="band"' : ''}><th scope="row">${caption}</th><td class="right">${format(value)}</td></tr>`;
+  const title =
+    invoice.status === 'cancelled'
+      ? 'Cancelled Invoice'
+      : invoice.status === 'draft'
+        ? 'Draft Invoice'
+        : Number(invoice.tax_rate) > 0
+          ? 'Tax Invoice'
+          : 'Invoice';
+
+  windowRef.document.write(`<!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8">
+        <title>${escape(invoice.number ?? title)}</title>
+        <style>
+          @page { size: A4; margin: 12mm; }
+          body { max-width: 180mm; margin: 24px auto; padding: 0 12px; font: 12px Arial, sans-serif; color: #161616; }
+          h1 { text-align: center; font-size: 20px; text-transform: uppercase; }
+          table { border-collapse: collapse; width: 100%; }
+          td, th, .customer, .declaration { border: 1px solid #555; padding: 7px; text-align: left; vertical-align: top; }
+          .band, thead { background: #303437; color: white; print-color-adjust: exact; }
+          .identity { display: flex; justify-content: space-between; gap: 12px; padding: 8px; }
+          .identity strong { font-size: 15px; }
+          .supplier, .bank, .signatory, .declaration { white-space: pre-wrap; overflow-wrap: anywhere; }
+          .supplier { width: 69%; }
+          .metadata td, .metadata th { border-left: 0; border-right: 0; }
+          .metadata td { overflow-wrap: anywhere; }
+          .metadata tr:first-child > * { border-top: 0; }
+          .metadata tr:last-child > * { border-bottom: 0; }
+          .customer { margin-bottom: 12px; white-space: pre-wrap; }
+          img { float: left; width: 60px; height: 60px; object-fit: contain; margin: 0 10px 5px 0; }
+          .right, .signatory { text-align: right; }
+          .charges td:nth-child(n+3), .charges th:nth-child(n+3) { text-align: right; }
+          .item-area { height: 165px; }
+          .bank { width: 56%; }
+          .signatory { height: 70px; }
+          .signature-line { margin-top: 34px; }
+          .summary, .footer, .declaration { break-inside: avoid; }
+          tr { break-inside: avoid; }
+          @media print { body { margin: 0; padding: 0; } button { display: none; } }
+        </style>
+      </head>
+      <body>
+        <button type="button" onclick="window.print()">Print / Save as PDF</button>
+        <h1>${title}</h1>
+        <div class="band identity"><strong>${escape(business.name)}</strong>${business.gstin ? `<span>GSTIN ${escape(business.gstin)}</span>` : ''}</div>
+        <table>
+          <tr>
+            <td class="supplier">${logo}${[business.address, business.phone && 'Contact: ' + business.phone, business.email && 'Email: ' + business.email].filter(Boolean).map(escape).join('\n')}</td>
+            <td style="padding: 0">
+              <table class="metadata">
+                <tr><th scope="row">Invoice No.</th><td>${escape(invoice.number ?? 'Assigned when issued')}</td></tr>
+                <tr><th scope="row">Invoice Date</th><td>${escape(invoice.invoice_day)}</td></tr>
+                ${invoice.booking_reference ? `<tr><th scope="row">Booking Ref.</th><td>${escape(invoice.booking_reference)}</td></tr>` : ''}
+              </table>
+            </td>
+          </tr>
+        </table>
+        <div class="customer"><strong>Customer Details</strong><br>${[
+          'Name: ' + customer.name,
+          customer.address && 'Address: ' + customer.address,
+          customer.mobile && 'Phone: ' + customer.mobile,
+          customer.email && 'Email: ' + customer.email,
+        ]
+          .filter(Boolean)
+          .map(escape)
+          .join('\n')}</div>
+        <table class="charges">
+          <thead><tr><th>No.</th><th>Description of Services</th><th>Duration / Count</th><th>Rate</th><th>Amount</th></tr></thead>
+          <tbody>${rows}${invoice.items.length <= 4 ? '<tr class="item-area" aria-hidden="true"><td></td><td></td><td></td><td></td><td></td></tr>' : ''}</tbody>
+        </table>
+        <table class="summary">
+          ${totalRow('Line subtotal', invoice.subtotal)}
+          ${invoice.package_price !== null ? totalRow('Agreed package price', invoice.priced_subtotal) : ''}
+          ${Number(invoice.discount) ? totalRow('Discount', -Number(invoice.discount)) : ''}
+          ${Number(invoice.tax_rate) ? totalRow('Total Taxable Value', invoice.taxable) + totalRow(`Tax (${Number(invoice.tax_rate)}%)`, invoice.tax) : ''}
+          ${totalRow('Total Invoice Value', invoice.total, true)}
+          ${totalRow('Payments received (net)', invoice.paid)}
+          ${totalRow('Balance due', invoice.balance)}
+        </table>
+        ${business.invoice_footer ? `<div class="declaration"><strong>Declaration / Terms and Conditions</strong><br>${escape(business.invoice_footer)}</div>` : ''}
+        <table class="footer"><tr>
+          <td class="bank">${business.bank_details ? `<strong>Bank Details</strong><br>${escape(business.bank_details)}` : ''}</td>
+          <td class="signatory"><strong>For ${escape(business.name)}</strong><div class="signature-line">Authorised Signatory</div></td>
+        </tr></table>
+      </body>
+    </html>`);
   windowRef.document.close();
 }
