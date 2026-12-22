@@ -103,15 +103,16 @@ export function PaymentsTable({
                           <Download size={16} />
                         </button>
                       )}
-                      {admin && Number(item.net) > 0 && (
-                        <button
-                          className="icon-button"
-                          aria-label={t('Refund {0}', item.receipt_number)}
-                          onClick={() => setRefund(item)}
-                        >
-                          <RotateCcw size={16} />
-                        </button>
-                      )}
+                      {admin &&
+                        Number(item.refundable_amount ?? item.net) > 0 && (
+                          <button
+                            className="icon-button"
+                            aria-label={t('Refund {0}', item.receipt_number)}
+                            onClick={() => setRefund(item)}
+                          >
+                            <RotateCcw size={16} />
+                          </button>
+                        )}
                     </div>
                   </td>
                 </tr>

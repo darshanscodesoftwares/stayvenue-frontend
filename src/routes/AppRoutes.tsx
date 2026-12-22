@@ -20,6 +20,11 @@ const StaffPage = lazy(() =>
     default: module.StaffPage,
   })),
 );
+const CancellationSettingsPage = lazy(() =>
+  import('@/features/settings/CancellationSettingsPage').then((module) => ({
+    default: module.CancellationSettingsPage,
+  })),
+);
 const SettingsPage = lazy(() =>
   import('@/features/settings/SettingsPage').then((module) => ({
     default: module.SettingsPage,
@@ -121,10 +126,10 @@ export function AppRoutes({ appName }: { appName: string }) {
       window.removeEventListener('stayvenue:session-expired', expired);
     };
   }, [dispatch]);
-  if (!session.checked) return <Loading label={t('Opening StayVenue…')} />;
+  if (!session.checked) return <Loading label={t('Opening SRC…')} />;
   if (!session.account)
     return (
-      <Suspense fallback={<Loading label={t('Opening StayVenue…')} />}>
+      <Suspense fallback={<Loading label={t('Opening SRC…')} />}>
         <LoginPage appName={appName} sessionIssue={session.error} />
       </Suspense>
     );
@@ -140,7 +145,7 @@ export function AppRoutes({ appName }: { appName: string }) {
         <Route path="rooms" element={<CatalogPage entity="rooms" />} />
         <Route
           path="room-categories"
-          element={<CatalogPage entity="room-categories" />}
+          element={<Navigate to="/rooms" replace />}
         />
         <Route
           path="event-halls"
@@ -161,12 +166,16 @@ export function AppRoutes({ appName }: { appName: string }) {
           <Route path="settings" element={<Navigate to="/setup" replace />} />
           <Route path="setup" element={<SettingsPage />} />
           <Route
+            path="setup/cancellation"
+            element={<CancellationSettingsPage />}
+          />
+          <Route
             path="setup/rooms"
             element={<CatalogPage entity="rooms" simpleSetup />}
           />
           <Route
             path="setup/room-categories"
-            element={<CatalogPage entity="room-categories" simpleSetup />}
+            element={<Navigate to="/setup/rooms" replace />}
           />
           <Route
             path="setup/event-halls"

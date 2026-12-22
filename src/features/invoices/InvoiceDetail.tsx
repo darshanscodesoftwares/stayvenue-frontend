@@ -1,7 +1,11 @@
+import {
+  CancellationBadge,
+  CancellationTotals,
+} from '@/components/tables/CancellationTotals';
 import { demoMode } from '@/services/demoMode';
 import { printDemoInvoice } from '@/services/demoPrint';
 import { useTranslation } from '@/i18n/useLanguage';
-import { displayDate } from '@/utils/format';
+import { currency, displayDate } from '@/utils/format';
 import { Download, Pencil, Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -99,6 +103,21 @@ export function InvoiceDetail() {
         description={`${invoice.customer.name} · ${displayDate(invoice.invoice_day)}`}
         actions={
           <>
+            {demoMode && invoice.cancellation && (
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => {
+                  try {
+                    printDemoInvoice(invoice, 'cancellation');
+                  } catch (cause) {
+                    toast.error(t(errorMessage(cause)));
+                  }
+                }}
+              >
+                <Printer size={16} /> {t('Print cancellation statement')}
+              </button>
+            )}
             {invoice.status === 'draft' && (
               <Link
                 className="button secondary"
@@ -141,15 +160,17 @@ export function InvoiceDetail() {
                 {t('Issue invoice')}
               </button>
             )}
-            {invoice.status === 'issued' && Number(invoice.balance) > 0 && (
-              <button
-                className="button primary"
-                disabled={!settings || pending}
-                onClick={() => setDialog('payment')}
-              >
-                <Plus size={17} /> {t('Record payment')}
-              </button>
-            )}
+            {invoice.status === 'issued' &&
+              !invoice.cancellation &&
+              Number(invoice.balance) > 0 && (
+                <button
+                  className="button primary"
+                  disabled={!settings || pending}
+                  onClick={() => setDialog('payment')}
+                >
+                  <Plus size={17} /> {t('Record payment')}
+                </button>
+              )}
           </>
         }
       />
@@ -173,13 +194,57 @@ export function InvoiceDetail() {
           </section>
         </div>
         <div className="details-column">
-          <section className="panel">
+          <section
+            className={
+              invoice.cancellation ? 'panel cancellation-panel' : 'panel'
+            }
+          >
             <div className="panel-heading">
-              <h2>{t('Invoice totals')}</h2>
-              <Badge value={invoice.payment_status} />
+              <h2>
+                {t(
+                  invoice.cancellation
+                    ? 'Cancellation settlement'
+                    : 'Invoice totals',
+                )}
+              </h2>
+              {invoice.cancellation ? (
+                <CancellationBadge
+                  total={invoice.cancellation.total}
+                  paid={Number(invoice.paid)}
+                />
+              ) : (
+                <Badge value={invoice.payment_status} />
+              )}
             </div>
             <div className="panel-body">
-              <FinancialSummary data={invoice} />
+              {invoice.cancellation ? (
+                <>
+                  {Number(invoice.total) !== invoice.cancellation.total && (
+                    <p className="mb-3 text-muted">
+                      {t('Original invoice total')} ·{' '}
+                      {currency(invoice.total, invoice.currency)}
+                    </p>
+                  )}
+                  <CancellationTotals
+                    review={invoice.cancellation}
+                    paid={Number(invoice.paid)}
+                    code={invoice.currency}
+                  />
+                </>
+              ) : (
+                <FinancialSummary data={invoice} />
+              )}
+              {invoice.cancellation && invoice.booking_id && (
+                <p className="notice cancellation-notice mt-3">
+                  This booking has a cancellation adjustment.{' '}
+                  <Link
+                    className="record-link"
+                    to={'/bookings/' + invoice.booking_id}
+                  >
+                    View the booking settlement
+                  </Link>
+                </p>
+              )}
             </div>
           </section>
           <section className="panel">
@@ -219,7 +284,7 @@ export function InvoiceDetail() {
                   </dd>
                 </div>
                 {invoice.cancelled_reason && (
-                  <div>
+                  <div className="cancellation-reason">
                     <dt>{t('Cancellation reason')}</dt>
                     <dd>{invoice.cancelled_reason}</dd>
                   </div>
@@ -270,7 +335,12 @@ export function InvoiceDetail() {
         >
           {dialog === 'cancel' ? (
             <>
-              <p>
+              <p className="text-sm text-muted">
+                {t(
+                  'Use this for a duplicate invoice, an invoice issued to the wrong customer, or an invoice with incorrect charges.',
+                )}
+              </p>
+              <p className="text-sm text-muted">
                 {t(
                   'The invoice will remain in the billing history with its cancellation reason.',
                 )}

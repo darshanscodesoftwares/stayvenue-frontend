@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component<
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     if (import.meta.env.DEV) {
-      console.error('StayVenue render failed', error, info.componentStack);
+      console.error('SRC render failed', error, info.componentStack);
     }
   }
 
@@ -22,7 +22,7 @@ export class ErrorBoundary extends Component<
       return (
         <main className="mx-auto grid min-h-dvh max-w-lg content-center gap-4 px-6">
           <h1 className="text-2xl font-semibold">
-            {t('We couldn’t load StayVenue')}
+            {t('We couldn’t load SRC')}
           </h1>
           <button
             className="justify-self-start underline"

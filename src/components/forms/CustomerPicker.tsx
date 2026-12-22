@@ -149,6 +149,8 @@ function AddCustomer({
           email: `${sampleReference().toLowerCase()}@example.test`,
         }),
         mobile: '0000000101',
+        address: '100 Example Road',
+        notes: 'Sample customer for testing.',
       })}
     >
       <div className="input-grid">
@@ -160,11 +162,17 @@ function AddCustomer({
             defaultValue={draft?.name}
           />
         </Field>
-        <Field label={t('Mobile')}>
+        <Field label={t('Mobile number')}>
           <input name="mobile" type="tel" maxLength={35} />
         </Field>
-        <Field label={t('Email')}>
+        <Field label={t('Email (optional)')}>
           <input name="email" type="email" defaultValue={draft?.email} />
+        </Field>
+        <Field label={t('Address')} wide>
+          <textarea name="address" maxLength={2000} />
+        </Field>
+        <Field label={t('Notes')} wide>
+          <textarea name="notes" maxLength={2000} />
         </Field>
       </div>
     </Dialog>

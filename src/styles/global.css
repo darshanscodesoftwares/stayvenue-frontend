@@ -218,6 +218,16 @@ button:active:not(:disabled),
   font-weight: 760;
   letter-spacing: -0.06em;
 }
+.sidebar-brand a {
+  min-width: 0;
+}
+.sidebar-brand .brand-name {
+  font-size: 0.875rem;
+  line-height: 1.15;
+  letter-spacing: 0.005em;
+  white-space: normal;
+  text-wrap: balance;
+}
 .collapse-toggle {
   width: 26px;
   height: 28px;
@@ -286,18 +296,6 @@ button:active:not(:disabled),
 .nav-child svg {
   width: 15px;
 }
-.sidebar-footer {
-  border-top: 1px solid var(--line);
-  padding: 16px 19px;
-  color: var(--muted);
-}
-.workspace-label {
-  display: flex;
-  gap: 9px;
-  align-items: center;
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
 .workspace-collapsed .sidebar-brand {
   flex-wrap: wrap;
   gap: 4px;
@@ -310,14 +308,10 @@ button:active:not(:disabled),
 .workspace-collapsed .brand-name,
 .workspace-collapsed .nav-link span,
 .workspace-collapsed .lodging-toggle svg:last-child,
-.workspace-collapsed .workspace-label span,
 .workspace-collapsed .nav-group > p {
   display: none;
 }
 .workspace-collapsed .nav-link {
-  justify-content: center;
-}
-.workspace-collapsed .workspace-label {
   justify-content: center;
 }
 .workspace-main {
@@ -429,6 +423,15 @@ button:active:not(:disabled),
   box-shadow: var(--shadow);
   min-width: 0;
 }
+.panel.cancellation-panel {
+  background: #fce8e6;
+  border-color: #e3aca9;
+  border-inline-start: 4px solid #b74e53;
+}
+.cancellation-panel .cancellation-notice {
+  background: #f8d9d7;
+}
+
 .panel-heading {
   display: flex;
   gap: 10px;
@@ -785,6 +788,24 @@ button:active:not(:disabled),
     transform: rotate(360deg);
   }
 }
+.cancellation-rules {
+  min-width: 30rem;
+  white-space: normal;
+}
+.cancellation-rules tbody th {
+  background: transparent;
+  color: inherit;
+  font-weight: 650;
+}
+.cancellation-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0.45rem 0.25rem 0;
+}
+.cancellation-value input[type='number'] {
+  width: 4.5rem;
+}
 .table-scroll {
   overflow: auto;
 }
@@ -902,6 +923,14 @@ tr:hover td {
   flex-wrap: wrap;
   gap: 9px;
   padding: 14px 16px;
+}
+.booking-date-filters .field {
+  flex: 0 1 10rem;
+  max-width: 100%;
+}
+.booking-date-filters .field input {
+  min-width: 0;
+  width: 100%;
 }
 .toolbar input,
 .toolbar select {
@@ -1092,6 +1121,15 @@ textarea {
   margin: 0;
   text-align: right;
   overflow-wrap: anywhere;
+}
+.summary-list .cancellation-reason {
+  padding: 7px 9px;
+  border-radius: 6px;
+  background: #fceae8;
+}
+.summary-list .cancellation-reason dt,
+.summary-list .cancellation-reason dd {
+  color: #813c40;
 }
 .summary-list .prominent {
   border-top: 1px solid var(--line);
@@ -1339,12 +1377,10 @@ textarea {
   }
   .workspace-collapsed .brand-name,
   .workspace-collapsed .nav-link span,
-  .workspace-collapsed .workspace-label span,
   .workspace-collapsed .nav-group > p {
     display: block;
   }
-  .workspace-collapsed .nav-link,
-  .workspace-collapsed .workspace-label {
+  .workspace-collapsed .nav-link {
     justify-content: flex-start;
   }
   .topbar {

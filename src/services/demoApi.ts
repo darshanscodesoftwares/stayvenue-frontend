@@ -1,3 +1,16 @@
+import {
+  cancellationLocalTime,
+  cancellationPolicy,
+  cancellationPreview,
+  type CancellationCause,
+  type CancellationPreview,
+} from '@/utils/cancellation';
+import type { Booking } from '@/types/workspace';
+import {
+  businessShortName,
+  defaultInvoiceFooter,
+  invoiceBusinessDetails,
+} from '@/config/business';
 import { updateDemoState, type DemoRecord } from './demoStore';
 
 type Row = Record<string, any> & { id: string }; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -27,7 +40,7 @@ const tomorrow = () => {
 };
 const account = {
   id: 'demo-owner',
-  name: 'StayVenue Owner',
+  name: businessShortName + ' Admin',
   email: 'owner@stayvenue.test',
   role: 'admin',
   active: true,
@@ -36,13 +49,9 @@ const initial: State = {
   id: 'workspace',
   settings: {
     id: 'settings',
-    name: 'Sample Stay & Events',
+    ...invoiceBusinessDetails,
     logo: '',
-    address: '',
-    phone: '',
     email: '',
-    gstin: '',
-    bank_details: '',
     currency: 'INR',
     timezone: 'Asia/Kolkata',
     invoice_prefix: 'INV',
@@ -51,7 +60,7 @@ const initial: State = {
     check_in: '14:00',
     check_out: '11:00',
     payment_methods: ['cash', 'upi', 'card', 'bank_transfer'],
-    invoice_footer: '',
+    invoice_footer: defaultInvoiceFooter,
     cancellation_policy: '',
   },
   customers: [
@@ -278,26 +287,108 @@ function financials(row: Row, payments: Row[], currency: string) {
       balance === 0 ? 'paid' : paid > 0 ? 'partially_paid' : 'unpaid',
   };
 }
+function cancellationLines(cancellation: CancellationPreview) {
+  return [
+    { description: 'Used stay and services', amount: cancellation.used },
+    { description: 'Cancellation fee', amount: cancellation.fee },
+  ]
+    .filter((line) => line.amount > 0)
+    .map((line) => ({
+      ...line,
+      id: id(),
+      kind: 'service',
+      quantity: 1,
+      unit: 'item',
+      unit_price: line.amount,
+    }));
+}
+
+function refundLimit(state: State, payment: Row) {
+  const remaining = Number(payment.net);
+  if (payment.kind === 'deposit') return remaining;
+  const bookingId =
+    payment.parent_type === 'invoice'
+      ? state.invoices.find((invoice) => invoice.id === payment.parent_id)
+          ?.booking_id
+      : payment.parent_id;
+  const booking = state.bookings.find((entry) => entry.id === bookingId);
+  if (!booking?.cancellation) return remaining;
+  const invoiceIds = new Set(
+    state.invoices
+      .filter((invoice) => invoice.booking_id === booking.id)
+      .map((invoice) => invoice.id),
+  );
+  const paid = state.payments
+    .filter(
+      (entry) =>
+        entry.kind !== 'deposit' &&
+        (entry.parent_id === booking.id || invoiceIds.has(entry.parent_id)),
+    )
+    .reduce((sum, entry) => sum + Math.round(Number(entry.net) * 100), 0);
+  const excess = Math.max(
+    0,
+    paid - Math.round(Number(booking.cancellation.total) * 100),
+  );
+  return Math.min(remaining, excess / 100);
+}
+
+function displayPayment(state: State, payment: Row): Row {
+  return { ...payment, refundable_amount: refundLimit(state, payment) };
+}
+
 function materialize(state: State, row: Row): Row {
+  const linkedBooking = state.bookings.find((b) => b.id === row.booking_id);
+  const linkedInvoices = state.invoices.filter((i) => i.booking_id === row.id);
   const payments = state.payments.filter(
     (p) =>
       p.parent_id === row.id ||
-      (row.booking_id && p.parent_id === row.booking_id),
+      (row.booking_id && p.parent_id === row.booking_id) ||
+      linkedInvoices.some((i) => i.id === p.parent_id),
   );
   const customer = state.customers.find((c) => c.id === row.customer_id);
-  const invoice = state.invoices.find((i) => i.booking_id === row.id);
+  const invoice = linkedInvoices.find((i) => i.status !== 'cancelled');
+  const totals = financials(row, payments, state.settings.currency);
+  const cancellation = row.cancellation ?? linkedBooking?.cancellation;
+  const settlement =
+    cancellation && !row.booking_id
+      ? {
+          subtotal: cancellation.used,
+          priced_subtotal: cancellation.used,
+          package_price: null,
+          discount: 0,
+          taxable: cancellation.total,
+          tax: 0,
+          total: cancellation.total,
+          balance: Math.max(
+            0,
+            Math.round((cancellation.total - totals.paid) * 100) / 100,
+          ),
+          payment_status:
+            totals.paid >= cancellation.total
+              ? 'paid'
+              : totals.paid > 0
+                ? 'partially_paid'
+                : 'unpaid',
+        }
+      : {};
   return {
     ...row,
-    ...financials(row, payments, state.settings.currency),
+    ...totals,
+    ...settlement,
+    cancellation,
+    cancellation_reason: linkedBooking?.cancelled_reason,
     customer_name: customer?.name ?? '',
     customer: customer ?? {},
     business: state.settings,
-    payments,
+    payments: payments.map((payment) => displayPayment(state, payment)),
     deposit: payments
       .filter((p) => p.kind === 'deposit')
       .reduce((n, p) => n + Number(p.net), 0),
     invoice_id: invoice?.id ?? null,
     invoice_status: invoice?.status ?? null,
+    invoice_total: invoice
+      ? financials(invoice, [], state.settings.currency).total
+      : null,
     invoice_balance: invoice
       ? financials(invoice, payments, state.settings.currency).balance
       : null,
@@ -410,6 +501,32 @@ export async function demoRequest(
   const body = input as Row;
   return updateDemoState(initial, (raw) => {
     const state = raw as State;
+    const demoAdmin = state.staff.find((person) => person.id === account.id);
+    if (
+      demoAdmin &&
+      ['StayVenue Owner', 'SRC Owner'].includes(demoAdmin.name)
+    ) {
+      demoAdmin.name = account.name;
+    }
+    if (['Sample Stay & Events', 'StayVenue'].includes(state.settings.name)) {
+      const { address, phone, email } = state.settings;
+      state.settings = {
+        ...state.settings,
+        name: invoiceBusinessDetails.name,
+        address:
+          !address || address === '100 Example Road'
+            ? invoiceBusinessDetails.address
+            : address,
+        phone:
+          !phone || phone === '0000000100'
+            ? invoiceBusinessDetails.phone
+            : phone,
+        email: email === 'frontdesk@example.test' ? '' : email,
+        gstin: state.settings.gstin || invoiceBusinessDetails.gstin,
+        bank_details:
+          state.settings.bank_details || invoiceBusinessDetails.bank_details,
+      };
+    }
     const settings: Row = { ...state.settings, today: today() };
     if (route === 'auth') {
       if (recordId === 'session') {
@@ -433,6 +550,12 @@ export async function demoRequest(
       return {};
     }
     if (route === 'settings') {
+      if (recordId === 'cancellation-policy' && method === 'patch') {
+        state.settings.cancellation_policy = JSON.stringify(
+          cancellationPolicy(JSON.stringify(body)),
+        );
+        return { ...state.settings, today: today() };
+      }
       if (method !== 'get')
         state.settings = { ...state.settings, ...body, id: 'settings' };
       return { ...state.settings, today: today() };
@@ -461,7 +584,9 @@ export async function demoRequest(
           customer,
           bookings,
           invoices,
-          payments: state.payments.filter((p) => p.customer_id === recordId),
+          payments: state.payments
+            .filter((p) => p.customer_id === recordId)
+            .map((payment) => displayPayment(state, payment)),
           balances: [
             {
               currency: settings.currency,
@@ -487,9 +612,27 @@ export async function demoRequest(
         return page(mapped, url.searchParams);
       }
       const old = rows.find((row) => row.id === recordId);
+      const values = { ...body };
+      if (route === 'rooms' && typeof values.category_name === 'string') {
+        const name = values.category_name.trim();
+        if (!name) throw new Error('Enter a room type.');
+        const existing = state.categories.find(
+          (category) => category.name === name,
+        );
+        const category = existing ?? {
+          id: id(),
+          name,
+          default_price: values.default_price,
+          capacity: values.capacity,
+          active: true,
+        };
+        if (!existing) state.categories.push(category);
+        values.category_id = category.id;
+        delete values.category_name;
+      }
       const saved = {
         ...(old ?? { id: id(), active: true }),
-        ...body,
+        ...values,
         id: old?.id ?? id(),
       };
       if (old) Object.assign(old, saved);
@@ -505,7 +648,7 @@ export async function demoRequest(
     if (route === 'dashboard') {
       const bookings = state.bookings.map((b) => materialize(state, b));
       const open = bookings.filter(
-        (b) => b.balance > 0 && b.status !== 'cancelled',
+        (b) => b.balance > 0 && (b.status !== 'cancelled' || b.cancellation),
       );
       const current = today();
       const daily = [
@@ -692,6 +835,60 @@ export async function demoRequest(
       }
       const old = state.bookings.find((b) => b.id === recordId);
       if (action === 'status' && old) {
+        const transitions: Record<string, string[]> = {
+          pending: ['confirmed', 'cancelled'],
+          confirmed: ['in_progress', 'cancelled'],
+          in_progress: ['completed', 'cancelled'],
+        };
+        if (!transitions[old.status]?.includes(body.status))
+          throw new Error('This booking status can no longer be changed.');
+        if (body.status === 'cancelled') {
+          const reason = String(body.reason ?? '').trim();
+          if (!reason) throw new Error('Enter a reason for cancellation.');
+          const cause: CancellationCause =
+            body.cause === 'property' || body.cause === 'no-show'
+              ? body.cause
+              : 'guest';
+          const booking = materialize(state, old);
+          const issued = state.invoices.find(
+            (invoice) =>
+              invoice.booking_id === old.id && invoice.status === 'issued',
+          );
+          const original = Number(
+            issued ? materialize(state, issued).total : booking.total,
+          );
+          const cancellation = cancellationPreview(
+            { ...booking, total: original } as Booking,
+            cancellationPolicy(
+              old.cancellation_policy ?? settings.cancellation_policy,
+            ),
+            cause,
+            cancellationLocalTime(settings.timezone),
+          );
+          if (
+            body.expected_total != null &&
+            Number(body.expected_total) !== cancellation.total
+          )
+            throw new Error(
+              'The cancellation amount changed. Reopen the review to confirm the updated amount.',
+            );
+          old.cancellation = cancellation;
+          for (const invoice of state.invoices.filter(
+            (entry) => entry.booking_id === old.id && entry.status === 'draft',
+          )) {
+            if (cancellation.total === 0) {
+              invoice.status = 'cancelled';
+              invoice.cancelled_reason = reason;
+            } else {
+              invoice.items = cancellationLines(cancellation);
+              Object.assign(invoice, {
+                package_price: null,
+                discount_value: 0,
+                tax_rate: 0,
+              });
+            }
+          }
+        }
         old.status = body.status;
         old.cancelled_reason = body.reason ?? '';
         return materialize(state, old);
@@ -707,6 +904,9 @@ export async function demoRequest(
         reference:
           old?.reference ??
           settings.booking_prefix + '-' + (state.bookings.length + 1),
+        created_at: old ? old.created_at : new Date().toISOString(),
+        cancellation_policy:
+          old?.cancellation_policy ?? settings.cancellation_policy,
         items,
         kind:
           kinds.has('lodging') && kinds.has('venue')
@@ -754,6 +954,18 @@ export async function demoRequest(
           status: 'draft',
           invoice_day: today(),
         };
+        if (booking.cancellation) {
+          if (!booking.cancellation.total)
+            throw new Error(
+              'There is nothing to invoice for this cancellation.',
+            );
+          Object.assign(row, {
+            items: cancellationLines(booking.cancellation),
+            package_price: null,
+            discount_value: 0,
+            tax_rate: 0,
+          });
+        }
         state.invoices.push(row);
         return materialize(state, row);
       }
@@ -791,14 +1003,44 @@ export async function demoRequest(
     }
     if (route === 'payments') {
       if (method === 'get')
-        return page([...state.payments].reverse(), url.searchParams);
+        return page(
+          state.payments
+            .map((payment) => displayPayment(state, payment))
+            .reverse(),
+          url.searchParams,
+        );
       if (action === 'refunds') {
         const payment = state.payments.find((p) => p.id === recordId);
-        if (!payment || Number(body.amount) > Number(payment.net))
-          throw new Error('The refund exceeds the unrefunded amount.');
-        payment.refunded += Number(body.amount);
-        payment.net -= Number(body.amount);
-        return payment;
+        if (!payment) throw new Error('Record not found');
+        const amount = Number(body.amount);
+        const cents = Math.round(amount * 100);
+        if (
+          !Number.isSafeInteger(cents) ||
+          cents <= 0 ||
+          cents / 100 !== amount
+        )
+          throw new Error(
+            'Enter a positive refund amount with no more than two decimal places.',
+          );
+        const previous = payment.refund_requests?.[body.request_id];
+        if (body.request_id && previous !== undefined) {
+          if (previous !== cents)
+            throw new Error('This refund request has already been used.');
+          return displayPayment(state, payment);
+        }
+        if (cents > Math.round(refundLimit(state, payment) * 100))
+          throw new Error(
+            'The refund exceeds the amount available after the cancellation charge.',
+          );
+        payment.refunded =
+          (Math.round(Number(payment.refunded) * 100) + cents) / 100;
+        payment.net = (Math.round(Number(payment.net) * 100) - cents) / 100;
+        if (body.request_id)
+          payment.refund_requests = {
+            ...payment.refund_requests,
+            [body.request_id]: cents,
+          };
+        return displayPayment(state, payment);
       }
       const target = (
         body.parent_type === 'invoice' ? state.invoices : state.bookings

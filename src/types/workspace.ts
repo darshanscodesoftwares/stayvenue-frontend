@@ -1,3 +1,5 @@
+import type { CancellationPreview } from '@/utils/cancellation';
+
 export type Page<T> = {
   items: T[];
   total: number;
@@ -58,6 +60,7 @@ export type Payment = {
   amount: string | number;
   net: string | number;
   refunded: string | number;
+  refundable_amount?: number;
   reference: string;
   notes: string;
   received_at: string;
@@ -110,9 +113,13 @@ export type Booking = Financials & {
   event_type: string;
   notes: string;
   cancelled_reason: string;
+  cancellation?: CancellationPreview;
+  cancellation_policy?: string;
+  created_at?: string;
   deposit: string | number;
   invoice_id: string | null;
   invoice_status?: 'draft' | 'issued' | null;
+  invoice_total?: number | string | null;
   invoice_balance?: string | number | null;
   items: Item[];
   payments: Payment[];
@@ -131,4 +138,6 @@ export type Invoice = Financials & {
   payments: Payment[];
   customer: Customer;
   business: Settings;
+  cancellation_reason?: string;
+  cancellation?: CancellationPreview;
 };

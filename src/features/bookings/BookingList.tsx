@@ -142,11 +142,9 @@ export function BookingList() {
             onChange={(e) => update('kind', e.target.value)}
           >
             <option value="">{t('All booking types')}</option>
-            {['lodging', 'venue', 'combined'].map((value) => (
-              <option value={value} key={value}>
-                {labelize(value)}
-              </option>
-            ))}
+            <option value="lodging">{t('Rooms')}</option>
+            <option value="venue">{t('Party hall')}</option>
+            <option value="combined">{t('Both')}</option>
           </select>
           <select
             aria-label={t('Booking status')}
@@ -288,20 +286,24 @@ export function BookingList() {
           </>
         ) : (
           <>
-            <div className="toolbar">
-              <input
-                type="date"
-                aria-label={t('From date')}
-                value={from}
-                onChange={(e) => update('from', e.target.value)}
-              />
-              <input
-                type="date"
-                aria-label={t('Through date')}
-                value={to}
-                min={from || undefined}
-                onChange={(e) => update('to', e.target.value)}
-              />
+            <div className="toolbar booking-date-filters">
+              <label className="field">
+                <span>{t('From date')}</span>
+                <input
+                  type="date"
+                  value={from}
+                  onChange={(e) => update('from', e.target.value)}
+                />
+              </label>
+              <label className="field">
+                <span>{t('Through date')}</span>
+                <input
+                  type="date"
+                  value={to}
+                  min={from || undefined}
+                  onChange={(e) => update('to', e.target.value)}
+                />
+              </label>
             </div>
             {list.loading ? (
               <Loading />
@@ -332,7 +334,11 @@ export function BookingList() {
                         <td>
                           <Badge
                             value={entry.status}
-                            label={bookingStatusLabel(entry.status, entry.kind)}
+                            label={bookingStatusLabel(
+                              entry.status,
+                              entry.kind,
+                              entry.cancellation,
+                            )}
                           />
                         </td>
                         <td>

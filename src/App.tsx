@@ -13,7 +13,7 @@ export default function App() {
     return (
       <main className="mx-auto grid min-h-dvh max-w-lg content-center gap-4 px-6">
         <h1 className="text-2xl font-semibold">
-          {t('StayVenue configuration error')}
+          {t('SRC configuration error')}
         </h1>
         <p>
           {t('Check the frontend environment variables {0}.', invalidFields)}

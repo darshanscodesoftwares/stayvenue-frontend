@@ -32,6 +32,7 @@ import type { Page, RecordData } from '@/types/workspace';
 type FieldSpec = {
   key: string;
   label: string;
+  placeholder?: string;
   type?:
     'number' | 'money' | 'textarea' | 'select' | 'checkbox' | 'email' | 'date';
   required?: boolean;
@@ -115,12 +116,7 @@ const configurations = {
     fields: [
       { key: 'name', label: 'Full name', required: true },
       { key: 'mobile', label: 'Mobile number', maxLength: 35 },
-      { key: 'email', label: 'Email address', type: 'email' },
-      {
-        key: 'identity_reference',
-        label: 'Identity reference (optional)',
-        maxLength: 80,
-      },
+      { key: 'email', label: 'Email (optional)', type: 'email' },
       { key: 'address', label: 'Address', type: 'textarea', wide: true },
       { key: 'notes', label: 'Notes', type: 'textarea', wide: true },
     ],
@@ -130,18 +126,39 @@ const configurations = {
     singular: 'room',
     description: 'Manage room inventory and operational status.',
     fields: [
-      { key: 'number', label: 'Room number', required: true },
       {
-        key: 'category_id',
-        label: 'Room category',
-        type: 'select',
+        key: 'number',
+        label: 'Room number',
+        placeholder: 'e.g. 101',
         required: true,
       },
-      price,
-      capacity,
-      { key: 'floor', label: 'Floor' },
+      {
+        key: 'category_name',
+        label: 'Room type',
+        placeholder: 'e.g. Two-bedroom',
+        required: true,
+      },
+      {
+        ...price,
+        label: 'Nightly rate',
+        default: '',
+        placeholder: 'e.g. 1800',
+      },
+      {
+        ...capacity,
+        label: 'Maximum guests',
+        default: '',
+        placeholder: 'e.g. 4',
+      },
+      { key: 'floor', label: 'Floor', placeholder: 'e.g. Ground floor' },
       status,
-      { key: 'notes', label: 'Notes', type: 'textarea', wide: true },
+      {
+        key: 'notes',
+        label: 'Notes',
+        placeholder: 'e.g. Two double beds and air conditioning',
+        type: 'textarea',
+        wide: true,
+      },
     ],
   },
   'room-categories': {
@@ -155,9 +172,26 @@ const configurations = {
     singular: 'event hall',
     description: 'Manage party venues, standard rates, and capacity.',
     fields: [
-      ...basic,
-      { ...capacity, label: 'Maximum capacity' },
-      price,
+      {
+        key: 'name',
+        label: 'Hall name',
+        required: true,
+        placeholder: 'e.g. Main Party Hall',
+      },
+      {
+        key: 'description',
+        label: 'Description',
+        type: 'textarea',
+        wide: true,
+        placeholder: 'e.g. Air-conditioned hall with a stage and dining area',
+      },
+      {
+        ...capacity,
+        label: 'Maximum capacity',
+        default: '',
+        placeholder: 'e.g. 100',
+      },
+      { ...price, default: '', placeholder: 'e.g. 7500' },
       {
         key: 'pricing_type',
         label: 'Pricing type',
@@ -205,7 +239,7 @@ const configurations = {
 type Entity = keyof typeof columns;
 const titles: Record<string, string> = {
   number: 'Room',
-  category_name: 'Category',
+  category_name: 'Room type',
   default_price: 'Default rate',
   capacity: 'Capacity',
   expense_day: 'Date',
@@ -488,9 +522,6 @@ function CatalogEditor({
   const t = useTranslation();
   const config = configurations[entity];
   const specs: FieldSpec[] = staffRoom ? [status] : config.fields;
-  const category = useQuery<Page<RecordData>>(
-    entity === 'rooms' && !staffRoom ? '/room-categories?limit=100' : null,
-  );
   const [values, setValues] = useState<Record<string, string | boolean>>(() =>
     Object.fromEntries(
       specs.map((spec) => {
@@ -518,38 +549,12 @@ function CatalogEditor({
   );
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
-  const [creatingCategory, setCreatingCategory] = useState(false);
-  const [createdCategory, setCreatedCategory] = useState<RecordData>();
-  const categories = category.data?.items ?? [];
-  const roomCategories =
-    createdCategory &&
-    !categories.some((item) => item.id === createdCategory.id)
-      ? [...categories, createdCategory]
-      : categories;
-  const activeCategories = roomCategories.filter((item) => item.active);
-  const needsRoomCategory =
-    entity === 'rooms' &&
-    !staffRoom &&
-    !category.loading &&
-    !category.error &&
-    activeCategories.length === 0;
   const change = (key: string, value: string | boolean) => {
-    if (key === 'category_id' && !record) {
-      const selected = roomCategories.find((item) => item.id === value);
-      setValues({
-        ...values,
-        [key]: value,
-        default_price: String(selected?.default_price ?? '0'),
-        capacity: String(selected?.capacity ?? '1'),
-      });
-    } else setValues({ ...values, [key]: value });
+    setValues((current) => ({ ...current, [key]: value }));
   };
   function fillSample() {
     setError('');
     const reference = sampleReference();
-    const roomCategory =
-      activeCategories.find((item) => item.id === values.category_id) ??
-      activeCategories[0];
     const examples: Record<Entity, Record<string, string | boolean>> = {
       customers: {
         name: record ? String(values.name) : 'Sample Customer',
@@ -558,14 +563,13 @@ function CatalogEditor({
           : `${reference.toLowerCase()}@example.test`,
         mobile: '0000000101',
         address: '100 Example Road',
-        identity_reference: '',
         notes: 'Sample customer for testing.',
       },
       rooms: {
         number: record ? String(values.number) : reference,
-        category_id: roomCategory?.id ?? String(values.category_id || ''),
-        default_price: String(roomCategory?.default_price ?? '1800'),
-        capacity: String(roomCategory?.capacity ?? '2'),
+        category_name: String(values.category_name || 'Two-bedroom'),
+        default_price: '1800',
+        capacity: '2',
         floor: '1',
         status: 'ready',
         notes: 'Sample room for testing.',
@@ -603,39 +607,16 @@ function CatalogEditor({
       ...(staffRoom ? { status: 'cleaning' } : examples[entity]),
     }));
   }
-  async function createSampleCategory() {
-    setCreatingCategory(true);
-    setError('');
-    try {
-      const created = await save<RecordData>('/room-categories', {
-        ...sampleCategoryDefaults,
-        name: `Sample Deluxe ${sampleReference()}`,
-      });
-      setCreatedCategory(created);
-      setValues((current) => ({
-        ...current,
-        category_id: created.id,
-        ...(!record && {
-          default_price: String(created.default_price),
-          capacity: String(created.capacity),
-        }),
-      }));
-      toast.success('Sample category created and selected');
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setCreatingCategory(false);
-    }
-  }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (creatingCategory) return;
     setPending(true);
     setError('');
     try {
       await save(
         '/' + entity + (record ? '/' + record.id : ''),
-        values,
+        entity === 'customers' && record
+          ? { ...values, identity_reference: record.identity_reference ?? '' }
+          : values,
         record ? 'put' : 'post',
       );
       toast.success(
@@ -657,37 +638,10 @@ function CatalogEditor({
       }
       onClose={onClose}
       onSubmit={submit}
-      pending={pending || creatingCategory}
-      sample={category.loading ? undefined : fillSample}
+      pending={pending}
+      sample={fillSample}
       error={error}
     >
-      {category.error && (
-        <ErrorState message={category.error} retry={category.reload} />
-      )}
-      {needsRoomCategory && (
-        <div className="notice flex flex-wrap items-center justify-between gap-2">
-          <span>{t('No active room categories yet.')}</span>
-          {import.meta.env.DEV ? (
-            <button
-              className="button secondary"
-              type="button"
-              disabled={pending || creatingCategory}
-              onClick={() => void createSampleCategory()}
-            >
-              {creatingCategory
-                ? t('Creating category…')
-                : t('Create sample category')}
-            </button>
-          ) : (
-            <Link
-              className="text-button"
-              to={simpleSetup ? '/setup/room-categories' : '/room-categories'}
-            >
-              {t('Manage room categories')}
-            </Link>
-          )}
-        </div>
-      )}
       <div className="input-grid">
         {specs
           .filter((spec) => !simpleSetup || spec.key !== 'pricing_type')
@@ -712,30 +666,19 @@ function CatalogEditor({
                     required={spec.required}
                     onChange={(e) => change(spec.key, e.target.value)}
                   >
-                    {spec.key === 'category_id' ? (
-                      <>
-                        <option value="">{t('Select category')}</option>
-                        {roomCategories.map((entry) => (
-                          <option value={entry.id} key={entry.id}>
-                            {String(entry.name)}
-                            {entry.active ? '' : ' ' + t('(inactive)')}
-                          </option>
-                        ))}
-                      </>
-                    ) : (
-                      (spec.key === 'method'
-                        ? (paymentMethods ?? spec.options)
-                        : spec.options
-                      )?.map((entry) => (
-                        <option key={entry} value={entry}>
-                          {labelize(entry)}
-                        </option>
-                      ))
-                    )}
+                    {(spec.key === 'method'
+                      ? (paymentMethods ?? spec.options)
+                      : spec.options
+                    )?.map((entry) => (
+                      <option key={entry} value={entry}>
+                        {labelize(entry)}
+                      </option>
+                    ))}
                   </select>
                 ) : spec.type === 'textarea' ? (
                   <textarea
                     value={String(value)}
+                    placeholder={spec.placeholder && t(spec.placeholder)}
                     maxLength={2000}
                     onChange={(e) => change(spec.key, e.target.value)}
                   />
@@ -754,6 +697,7 @@ function CatalogEditor({
                     }
                     required={spec.required}
                     value={String(value)}
+                    placeholder={spec.placeholder && t(spec.placeholder)}
                     maxLength={spec.maxLength ?? 160}
                     onChange={(e) => change(spec.key, e.target.value)}
                   />

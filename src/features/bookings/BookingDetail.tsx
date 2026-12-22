@@ -1,3 +1,15 @@
+import {
+  CancellationBadge,
+  CancellationTotals,
+} from '@/components/tables/CancellationTotals';
+import { demoMode } from '@/services/demoMode';
+import {
+  cancellationLocalTime,
+  cancellationPolicy,
+  cancellationPreview,
+  type CancellationCause,
+  type CancellationPreview,
+} from '@/utils/cancellation';
 import { useTranslation } from '@/i18n/useLanguage';
 import { displayDate, labelize } from '@/utils/format';
 import { FilePlus2, Pencil, Plus } from 'lucide-react';
@@ -40,6 +52,7 @@ export function BookingDetail() {
   const [dialog, setDialog] = useState<'cancel' | 'payment' | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [cause, setCause] = useState<CancellationCause>('guest');
   if (result.loading) return <Loading />;
   if (!result.data)
     return (
@@ -65,7 +78,7 @@ export function BookingDetail() {
   const editable =
     ['pending', 'confirmed'].includes(booking.status) && !booking.invoice_id;
   const paymentDue =
-    booking.invoice_status === 'issued'
+    booking.invoice_status === 'issued' && !booking.cancellation
       ? (booking.invoice_balance ?? booking.balance)
       : booking.balance;
   const showAdvance =
@@ -79,11 +92,39 @@ export function BookingDetail() {
     setError('');
     if (params.has('payment')) setParams({}, { replace: true });
   }
+  let preview: CancellationPreview | undefined;
+  let previewError = '';
+  if (demoMode && current === 'cancel' && settings) {
+    try {
+      preview = cancellationPreview(
+        {
+          ...booking,
+          total:
+            booking.invoice_status === 'issued'
+              ? (booking.invoice_total ?? booking.total)
+              : booking.total,
+        },
+        cancellationPolicy(
+          booking.cancellation_policy ?? settings.cancellation_policy,
+        ),
+        cause,
+        cancellationLocalTime(settings.timezone),
+      );
+    } catch (error) {
+      previewError = errorMessage(error);
+    }
+  }
   async function updateStatus(status: BookingStatus, reason?: string) {
     setPending(true);
     setError('');
     try {
-      await save('/bookings/' + booking.id + '/status', { status, reason });
+      await save('/bookings/' + booking.id + '/status', {
+        status,
+        reason,
+        ...(demoMode && status === 'cancelled'
+          ? { cause, expected_total: preview?.total }
+          : {}),
+      });
       close();
       result.reload();
       toast.success(
@@ -102,6 +143,7 @@ export function BookingDetail() {
   }
   function cancel(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (demoMode && !preview) return;
     void updateStatus(
       'cancelled',
       String(new FormData(event.currentTarget).get('reason')),
@@ -149,7 +191,8 @@ export function BookingDetail() {
                 {t('View invoice')}
               </Link>
             ) : (
-              booking.status !== 'cancelled' && (
+              (booking.status !== 'cancelled' ||
+                Number(booking.cancellation?.total) > 0) && (
                 <button
                   className="button secondary"
                   disabled={pending}
@@ -178,7 +221,11 @@ export function BookingDetail() {
               <h2>{t('Reserved resources & services')}</h2>
               <Badge
                 value={booking.status}
-                label={bookingStatusLabel(booking.status, booking.kind)}
+                label={bookingStatusLabel(
+                  booking.status,
+                  booking.kind,
+                  booking.cancellation,
+                )}
               />
             </div>
             <FinancialLines
@@ -190,15 +237,21 @@ export function BookingDetail() {
           <section className="panel">
             <div className="panel-heading">
               <h2>{t('Payments')}</h2>
-              {booking.status !== 'cancelled' &&
-                booking.invoice_status !== 'issued' &&
+              {(booking.cancellation ||
+                (booking.status !== 'cancelled' &&
+                  booking.invoice_status !== 'issued')) &&
                 Number(paymentDue) > 0 && (
                   <button
                     className="button primary"
                     onClick={() => setDialog('payment')}
                     disabled={!settings}
                   >
-                    <Plus size={16} /> {t('Record advance')}
+                    <Plus size={16} />{' '}
+                    {t(
+                      booking.cancellation
+                        ? 'Record payment'
+                        : 'Record advance',
+                    )}
                   </button>
                 )}
             </div>
@@ -209,14 +262,40 @@ export function BookingDetail() {
           </section>
         </div>
         <div className="details-column">
-          <section className="panel">
+          <section
+            className={
+              booking.cancellation ? 'panel cancellation-panel' : 'panel'
+            }
+          >
             <div className="panel-heading">
-              <h2>{t('Booking totals')}</h2>
-              <Badge value={booking.payment_status} />
+              <h2>
+                {t(
+                  booking.cancellation
+                    ? 'Cancellation settlement'
+                    : 'Booking totals',
+                )}
+              </h2>
+              {booking.cancellation ? (
+                <CancellationBadge
+                  total={booking.cancellation.total}
+                  paid={Number(booking.paid)}
+                />
+              ) : (
+                <Badge value={booking.payment_status} />
+              )}
             </div>
             <div className="panel-body">
-              <FinancialSummary data={booking} />
-              {booking.invoice_status === 'issued' &&
+              {booking.cancellation ? (
+                <CancellationTotals
+                  review={booking.cancellation}
+                  paid={Number(booking.paid)}
+                  code={booking.currency}
+                />
+              ) : (
+                <FinancialSummary data={booking} />
+              )}
+              {!booking.cancellation &&
+                booking.invoice_status === 'issued' &&
                 Number(paymentDue) !== Number(booking.balance) && (
                   <p className="notice mt-3">
                     {t('The issued invoice uses adjusted charges.')}{' '}
@@ -290,7 +369,7 @@ export function BookingDetail() {
                   </div>
                 )}
                 {booking.cancelled_reason && (
-                  <div>
+                  <div className="cancellation-reason">
                     <dt>{t('Cancellation reason')}</dt>
                     <dd>{booking.cancelled_reason}</dd>
                   </div>
@@ -326,14 +405,54 @@ export function BookingDetail() {
       )}
       {current === 'cancel' && (
         <Dialog
-          title={t('Cancel booking')}
+          title={demoMode ? 'Review cancellation' : t('Cancel booking')}
           onClose={close}
           onSubmit={cancel}
-          submit={t('Cancel booking')}
+          submit={
+            demoMode && booking.status === 'in_progress'
+              ? 'Confirm early checkout'
+              : t('Cancel booking')
+          }
+          submitDisabled={demoMode && !preview}
           sample={{ reason: 'Sample booking cancellation.' }}
           pending={pending}
           error={error}
         >
+          {demoMode && (
+            <>
+              <Field label="Who cancelled?">
+                <select
+                  value={cause}
+                  onChange={(event) => {
+                    setCause(event.target.value as CancellationCause);
+                    setError('');
+                  }}
+                >
+                  <option value="guest">Guest</option>
+                  <option value="property">SRC</option>
+                  <option value="no-show">Guest did not arrive</option>
+                </select>
+              </Field>
+              {previewError && (
+                <p className="form-error" role="alert">
+                  {previewError}
+                </p>
+              )}
+              {preview && (
+                <CancellationTotals
+                  review={preview}
+                  paid={Number(booking.paid)}
+                  code={booking.currency}
+                />
+              )}
+              {booking.invoice_status === 'issued' && (
+                <p className="notice">
+                  The issued invoice stays in the billing history. Use the
+                  booking to settle the revised amount.
+                </p>
+              )}
+            </>
+          )}
           <p>
             {t(
               'Cancelling releases the rooms and venues for other bookings. Record refunds separately for any money already received.',

@@ -1,3 +1,7 @@
+import {
+  defaultInvoiceFooter,
+  invoiceBusinessDetails,
+} from '@/config/business';
 import { useTranslation } from '@/i18n/useLanguage';
 import { SampleFillButton } from '@/components/forms/SampleFillButton';
 import { Save, Upload } from 'lucide-react';
@@ -37,7 +41,12 @@ function SettingsForm({
   onSaved: () => void;
 }) {
   const t = useTranslation();
-  const [settings, setSettings] = useState(initial);
+  const [settings, setSettings] = useState(() => ({
+    ...initial,
+    invoice_footer: initial.invoice_footer.trim()
+      ? initial.invoice_footer
+      : defaultInvoiceFooter,
+  }));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [logoError, setLogoError] = useState('');
@@ -48,13 +57,12 @@ function SettingsForm({
     setError('');
     setSettings((prior) => ({
       ...prior,
-      name: 'Sample Stay & Events',
-      phone: '0000000100',
-      email: 'frontdesk@example.test',
-      address: '100 Example Road',
+      ...invoiceBusinessDetails,
       invoice_prefix: 'DEMO',
       booking_prefix: 'TEST',
-      invoice_footer: 'Sample invoice for testing.',
+      invoice_footer: prior.invoice_footer.trim()
+        ? prior.invoice_footer
+        : defaultInvoiceFooter,
     }));
   }
   function upload(input: HTMLInputElement) {
@@ -89,7 +97,9 @@ function SettingsForm({
     setPending(true);
     setError('');
     try {
-      const next = await save<Settings>('/settings', settings, 'put');
+      const { cancellation_policy, ...businessDetails } = settings;
+      void cancellation_policy;
+      const next = await save<Settings>('/settings', businessDetails, 'put');
       setSettings(next);
       onSaved();
       toast.success(t('Business settings saved'));
@@ -128,11 +138,13 @@ function SettingsForm({
   function area(
     key: 'address' | 'bank_details' | 'invoice_footer',
     title: string,
+    placeholder?: string,
   ) {
     return (
       <Field label={title} wide>
         <textarea
           value={settings[key]}
+          placeholder={placeholder}
           onChange={(e) => change(key, e.target.value)}
           maxLength={2000}
         />
@@ -222,7 +234,13 @@ function SettingsForm({
                 true,
               )}
               {area('bank_details', t('Bank or payment details'))}
-              {area('invoice_footer', t('Declaration and footer'))}
+              {area(
+                'invoice_footer',
+                t('Declaration and footer'),
+                t(
+                  'e.g. We confirm that the charges listed are correct. Thank you for choosing Sri Ranga Complex.',
+                ),
+              )}
             </div>
           </section>
         </div>

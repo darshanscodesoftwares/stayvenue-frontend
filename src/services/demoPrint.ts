@@ -10,7 +10,14 @@ const escape = (value: unknown) =>
       ] ?? character,
   );
 
-export function printDemoInvoice(invoice: Invoice) {
+export function printDemoInvoice(
+  invoice: Invoice,
+  documentType: 'invoice' | 'cancellation' = 'invoice',
+) {
+  const settlement =
+    documentType === 'cancellation' ? invoice.cancellation : undefined;
+  if (documentType === 'cancellation' && !settlement)
+    throw new Error('This invoice has no cancellation settlement.');
   const windowRef = window.open('', '_blank');
   if (!windowRef) throw new Error('Allow pop-ups to print the invoice.');
   const business = invoice.business;
@@ -29,8 +36,9 @@ export function printDemoInvoice(invoice: Invoice) {
   const format = (value: unknown) => escape(currency(value, invoice.currency));
   const totalRow = (caption: string, value: unknown, highlighted = false) =>
     `<tr${highlighted ? ' class="band"' : ''}><th scope="row">${caption}</th><td class="right">${format(value)}</td></tr>`;
-  const title =
-    invoice.status === 'cancelled'
+  const title = settlement
+    ? 'Cancellation Statement'
+    : invoice.status === 'cancelled'
       ? 'Cancelled Invoice'
       : invoice.status === 'draft'
         ? 'Draft Invoice'
@@ -38,11 +46,29 @@ export function printDemoInvoice(invoice: Invoice) {
           ? 'Tax Invoice'
           : 'Invoice';
 
+  const payments = invoice.payments.filter(
+    (payment) => payment.kind !== 'deposit',
+  );
+  const received = payments.reduce(
+    (total, payment) => total + Number(payment.amount),
+    0,
+  );
+  const refunded = payments.reduce(
+    (total, payment) => total + Number(payment.refunded),
+    0,
+  );
+  const net = Math.round((received - refunded) * 100) / 100;
+  const difference = settlement
+    ? Math.round((settlement.total - net) * 100) / 100
+    : 0;
+  const outcome =
+    difference < 0 ? 'Refund due' : difference > 0 ? 'Balance due' : 'Settled';
+
   windowRef.document.write(`<!doctype html>
     <html lang="en">
       <head>
         <meta charset="utf-8">
-        <title>${escape(invoice.number ?? title)}</title>
+        <title>${escape(settlement && invoice.number ? title + ' – ' + invoice.number : (invoice.number ?? title))}</title>
         <style>
           @page { size: A4; margin: 12mm; }
           body { max-width: 180mm; margin: 24px auto; padding: 0 12px; font: 12px Arial, sans-serif; color: #161616; }
@@ -96,6 +122,23 @@ export function printDemoInvoice(invoice: Invoice) {
           .filter(Boolean)
           .map(escape)
           .join('\n')}</div>
+        ${
+          settlement
+            ? `
+          ${invoice.cancellation_reason ? `<p><strong>Cancellation reason</strong><br>${escape(invoice.cancellation_reason)}</p>` : ''}
+          <table class="summary">
+            ${totalRow('Referenced invoice total', invoice.total)}
+            ${totalRow('Used stay and services', settlement.used)}
+            ${totalRow('Cancellation fee (' + settlement.rate + '%)', settlement.fee)}
+            ${totalRow('Final charge', settlement.total, true)}
+            ${totalRow('Payments received', received)}
+            ${totalRow('Refunds recorded', refunded)}
+            ${totalRow('Net paid', net)}
+            ${totalRow(outcome, Math.abs(difference), true)}
+          </table>
+        `
+            : `
+        ${invoice.cancellation ? '<p><strong>Cancellation recorded.</strong> See the cancellation statement for the current balance and refund details.</p>' : ''}
         <table class="charges">
           <thead><tr><th>No.</th><th>Description of Services</th><th>Duration / Count</th><th>Rate</th><th>Amount</th></tr></thead>
           <tbody>${rows}${invoice.items.length <= 4 ? '<tr class="item-area" aria-hidden="true"><td></td><td></td><td></td><td></td><td></td></tr>' : ''}</tbody>
@@ -107,8 +150,10 @@ export function printDemoInvoice(invoice: Invoice) {
           ${Number(invoice.tax_rate) ? totalRow('Total Taxable Value', invoice.taxable) + totalRow(`Tax (${Number(invoice.tax_rate)}%)`, invoice.tax) : ''}
           ${totalRow('Total Invoice Value', invoice.total, true)}
           ${totalRow('Payments received (net)', invoice.paid)}
-          ${totalRow('Balance due', invoice.balance)}
+          ${totalRow(invoice.cancellation ? 'Balance on original invoice' : 'Balance due', invoice.balance)}
         </table>
+        `
+        }
         ${business.invoice_footer ? `<div class="declaration"><strong>Declaration / Terms and Conditions</strong><br>${escape(business.invoice_footer)}</div>` : ''}
         <table class="footer"><tr>
           <td class="bank">${business.bank_details ? `<strong>Bank Details</strong><br>${escape(business.bank_details)}` : ''}</td>

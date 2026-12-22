@@ -26,7 +26,7 @@ function database() {
       };
       request.onerror = () => reject(request.error);
       request.onblocked = () =>
-        reject(new Error('Close other StayVenue tabs and try again.'));
+        reject(new Error('Close other SRC tabs and try again.'));
     }).catch((error: unknown) => {
       connection = undefined;
       throw error;

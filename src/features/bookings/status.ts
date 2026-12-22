@@ -5,7 +5,10 @@ import { labelize } from '@/utils/format';
 export function bookingStatusLabel(
   status: BookingStatus,
   kind?: Booking['kind'],
+  cancellation?: Booking['cancellation'],
 ) {
+  if (cancellation?.earlyCheckout) return t('Checked out early');
+  if (cancellation?.cause === 'no-show') return t('No-show');
   if (status === 'in_progress') {
     if (!kind) return t('Checked in / In progress');
     return kind === 'venue' ? t('Event in progress') : t('Checked in');

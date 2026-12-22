@@ -123,7 +123,11 @@ export function CustomerPage() {
                     <td>
                       <Badge
                         value={entry.status}
-                        label={bookingStatusLabel(entry.status, entry.kind)}
+                        label={bookingStatusLabel(
+                          entry.status,
+                          entry.kind,
+                          entry.cancellation,
+                        )}
                       />
                     </td>
                     <td>{currency(entry.total, entry.currency)}</td>

@@ -7,12 +7,12 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  CircleHelp,
   FileText,
   LayoutDashboard,
   LogOut,
   Menu,
   Settings2,
+  UsersRound,
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -35,14 +35,15 @@ type NavItem = {
 const nav: NavItem[] = [
   { label: 'Today', path: '/', icon: LayoutDashboard },
   { label: 'Bookings', path: '/bookings', icon: CalendarDays },
+  { label: 'Customers', path: '/customers', icon: UsersRound },
   { label: 'Invoices', path: '/invoices', icon: FileText },
   { label: 'Setup', path: '/setup', icon: Settings2, admin: true },
 ];
 const setupLinks = [
   ['Business details', '/setup'],
   ['Rooms', '/setup/rooms'],
-  ['Room categories', '/setup/room-categories'],
   ['Party venues', '/setup/event-halls'],
+  ['Cancellation fees', '/setup/cancellation'],
 ] as const;
 export function WorkspaceLayout({ appName }: { appName: string }) {
   const t = useTranslation();
@@ -110,6 +111,7 @@ export function WorkspaceLayout({ appName }: { appName: string }) {
         <div className="sidebar-brand">
           <NavLink
             to="/"
+            title={appName}
             aria-label={appName + ' ' + t('Today')}
             onClick={() => setOpen(false)}
           >
@@ -138,12 +140,6 @@ export function WorkspaceLayout({ appName }: { appName: string }) {
             .filter((item) => !item.admin || user?.role === 'admin')
             .map((item) => itemLink(item))}
         </nav>
-        <div className="sidebar-footer">
-          <span className="workspace-label">
-            <CircleHelp size={17} />
-            <span>{t('Staff workspace')}</span>
-          </span>
-        </div>
       </aside>
       <div className="workspace-main">
         <header className="topbar">

@@ -123,6 +123,7 @@ export function RefundPayment({
   const [requestId] = useState(() => crypto.randomUUID());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const available = Number(payment.refundable_amount ?? payment.net);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
@@ -149,9 +150,9 @@ export function RefundPayment({
       submit={t('Record refund')}
       pending={pending}
       sample={
-        Number(payment.net) > 0
+        available > 0
           ? {
-              amount: Math.min(Number(payment.net), 100).toFixed(2),
+              amount: Math.min(available, 100).toFixed(2),
               reference: 'DEMO-' + requestId.slice(0, 8).toUpperCase(),
               reason: 'Sample refund for testing.',
             }
@@ -161,7 +162,7 @@ export function RefundPayment({
     >
       <p className="notice">
         {t('Available to refund on')} {payment.receipt_number}{' '}
-        {currency(payment.net, payment.currency)}
+        {currency(available, payment.currency)}
       </p>
       <div className="input-grid">
         <Field label={t('Amount ({0})', payment.currency)}>
@@ -170,7 +171,7 @@ export function RefundPayment({
             required
             type="number"
             min=".01"
-            max={Number(payment.net)}
+            max={available}
             step=".01"
             inputMode="decimal"
           />
