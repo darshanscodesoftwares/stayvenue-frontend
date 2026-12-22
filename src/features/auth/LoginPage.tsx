@@ -1,3 +1,4 @@
+import { demoMode } from '@/services/demoMode';
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
 import { useTranslation } from '@/i18n/useLanguage';
 import { ArrowRight, Building2, Eye, EyeOff, LockKeyhole } from 'lucide-react';
@@ -24,10 +25,9 @@ export function LoginPage({
     handleSubmit,
     formState: { isSubmitting },
   } = useForm<Credentials>({
-    defaultValues: {
-      email: 'owner@stayvenue.test',
-      password: 'StayVenueDemo#6Q9x',
-    },
+    defaultValues: demoMode
+      ? { email: 'owner@stayvenue.test', password: 'StayVenueDemo#6Q9x' }
+      : { email: '', password: '' },
   });
   const login = handleSubmit(async (value) => {
     setError('');

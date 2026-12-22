@@ -5,7 +5,7 @@ export const env = z
   .object({
     VITE_APP_NAME: z.string().trim().min(1).default(businessName),
     VITE_API_BASE_URL: z
-      .url({ protocol: /^https?$/ })
+      .union([z.literal('/api/v1'), z.url({ protocol: /^https?$/ })])
       .default('http://localhost:5011/api/v1'),
   })
   .safeParse({

@@ -2,7 +2,6 @@ import {
   CancellationBadge,
   CancellationTotals,
 } from '@/components/tables/CancellationTotals';
-import { demoMode } from '@/services/demoMode';
 import {
   cancellationLocalTime,
   cancellationPolicy,
@@ -94,7 +93,7 @@ export function BookingDetail() {
   }
   let preview: CancellationPreview | undefined;
   let previewError = '';
-  if (demoMode && current === 'cancel' && settings) {
+  if (current === 'cancel' && settings) {
     try {
       preview = cancellationPreview(
         {
@@ -121,7 +120,7 @@ export function BookingDetail() {
       await save('/bookings/' + booking.id + '/status', {
         status,
         reason,
-        ...(demoMode && status === 'cancelled'
+        ...(status === 'cancelled'
           ? { cause, expected_total: preview?.total }
           : {}),
       });
@@ -143,7 +142,7 @@ export function BookingDetail() {
   }
   function cancel(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (demoMode && !preview) return;
+    if (!preview) return;
     void updateStatus(
       'cancelled',
       String(new FormData(event.currentTarget).get('reason')),
@@ -405,20 +404,20 @@ export function BookingDetail() {
       )}
       {current === 'cancel' && (
         <Dialog
-          title={demoMode ? 'Review cancellation' : t('Cancel booking')}
+          title={t('Review cancellation')}
           onClose={close}
           onSubmit={cancel}
           submit={
-            demoMode && booking.status === 'in_progress'
+            booking.status === 'in_progress'
               ? 'Confirm early checkout'
               : t('Cancel booking')
           }
-          submitDisabled={demoMode && !preview}
+          submitDisabled={!preview}
           sample={{ reason: 'Sample booking cancellation.' }}
           pending={pending}
           error={error}
         >
-          {demoMode && (
+          {
             <>
               <Field label="Who cancelled?">
                 <select
@@ -452,7 +451,7 @@ export function BookingDetail() {
                 </p>
               )}
             </>
-          )}
+          }
           <p>
             {t(
               'Cancelling releases the rooms and venues for other bookings. Record refunds separately for any money already received.',

@@ -2,7 +2,6 @@ import { ErrorState, Loading, PageTitle } from '@/components/ui/Workspace';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useTranslation } from '@/i18n/useLanguage';
 import { errorMessage, save } from '@/services/api';
-import { demoMode } from '@/services/demoMode';
 import type { Settings } from '@/types/workspace';
 import {
   cancellationPolicy,
@@ -137,9 +136,7 @@ function CancellationForm({
       <form className="form-stack" onSubmit={submit}>
         <p className="notice">
           {t(
-            demoMode
-              ? 'New bookings use these rates. Bookings with a saved policy keep those rates. Older bookings without a saved policy use the current rates.'
-              : 'These settings are saved for future use. Automatic cancellation fees currently apply in the browser demo.',
+            'New bookings use these rates. Bookings with a saved policy keep those rates. Older bookings without a saved policy use the current rates.',
           )}
         </p>
         <section className="panel">

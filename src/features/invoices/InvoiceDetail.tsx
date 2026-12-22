@@ -103,7 +103,7 @@ export function InvoiceDetail() {
         description={`${invoice.customer.name} · ${displayDate(invoice.invoice_day)}`}
         actions={
           <>
-            {demoMode && invoice.cancellation && (
+            {invoice.cancellation && (
               <button
                 type="button"
                 className="button primary"

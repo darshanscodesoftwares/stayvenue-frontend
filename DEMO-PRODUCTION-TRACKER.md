@@ -57,8 +57,15 @@ Demo mode is selected with `VITE_DEMO_MODE=true`. IndexedDB stores each browserâ
 
 ## Cancellation pilot
 
-- Setup has a separate Cancellation fees tab. The demo applies time-based fees to bookings. The backend stores the settings for future use. New bookings save the policy in effect at creation. The review shows used charges, fees, and the refund or balance due.
+- Setup has a separate Cancellation fees tab. The demo applies time-based fees to bookings. The backend stores settings and calculates cancellation settlements. New bookings save the policy in effect at creation. The review shows used charges, fees, and the refund or balance due.
 - Full booking cancellation releases inventory. Draft invoices are updated or cancelled. Issued invoices link to the booking settlement. Staff record refunds separately.
-- Production follow-up includes partial cancellation, formal adjustments to issued invoices, and a server-side implementation with transactional tests.
+- Production follow-up includes partial cancellation, formal adjustments to issued invoices, and broader transactional and reporting reconciliation tests.
 
 - In demo mode, an invoice linked to a cancelled booking offers a separate printable cancellation statement with the charge, refund, and remaining settlement.
+
+## Backend cancellation implementation
+
+- Added migration 007 for booking policy snapshots and cancellation settlements. The API calculates fees while holding a booking lock, releases reservations, adjusts drafts and preserves issued invoices. Refunds use the settlement excess and share the booking lock.
+- Frontend cancellation controls now call the API in backend mode. Production builds use /api/v1 with a Vercel rewrite to api-src.mycarboy.in. Set FRONTEND_URL to https://sri-ranga-complex.vercel.app on IONOS. Deploy migration 007 before starting the updated API.
+- Verified API cancellation, original invoice linkage, full refund and duplicate refund retry locally. Local test records were created with Cancellation test names.
+- Remote deployment, HTTPS, proxy cookie handling and backups still require verification on the IONOS and Vercel services.
