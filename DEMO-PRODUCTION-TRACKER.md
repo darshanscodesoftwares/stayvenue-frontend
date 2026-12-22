@@ -1,4 +1,4 @@
-# StayVenue demo and production tracker
+![1797915446462](image/DEMO-PRODUCTION-TRACKER/1797915446462.png)![1797915447923](image/DEMO-PRODUCTION-TRACKER/1797915447923.png)# StayVenue demo and production tracker
 
 ## Goal
 
@@ -29,7 +29,7 @@ Demo mode is selected with `VITE_DEMO_MODE=true`. IndexedDB stores each browserâ
 ## Existing differences
 
 - Issued invoice business details are captured when issued. Printed invoices currently use the latest saved logo.
-- The backend PDF and browser print view follow the Sri Ranga Complex reference layout. Both read supplier details from business settings. The public demo uses sample supplier details.
+- The backend PDF and browser print view follow the Sri Ranga Complex reference layout. Both read supplier details from business settings. The demo uses the supplied SRC invoice profile with sample booking and customer data.
 - The demo will be isolated per browser and can be removed when browser site data is cleared.
 
 ## Validation completed
@@ -41,7 +41,7 @@ Demo mode is selected with `VITE_DEMO_MODE=true`. IndexedDB stores each browserâ
 ## Sri Ranga Complex invoice reference
 
 - The reference determines the supplier header, customer section, service table, totals, declaration, bank details and signatory placement.
-- Production setup should record the supplied business name, address, contact, GSTIN and bank details. The local preview uses those details with example charges.
+- Existing demo browsers with the old sample profile load the SRC supplier name, address, contact, GSTIN and payment instructions when they next open the app. The PostgreSQL migration fills those details for the default business profile. The local preview uses example charges.
 - Customer GSTIN, line-level HSN/SAC, separate GST components and round-off require corresponding billing fields before they can be printed.
 
 ## Client presentation sample
@@ -50,3 +50,15 @@ Demo mode is selected with `VITE_DEMO_MODE=true`. IndexedDB stores each browserâ
 - The sample print view shows the negotiated package amount and can be printed or saved through the browser.
 - Payment receipt download is hidden in demo mode pending integration. Demo reporting is illustrative and remains subject to backend reconciliation.
 - Existing browsers keep their current local data. Clear this site's browser storage to load the initial sample again.
+
+## Room setup
+
+- Staff with setup access enter the room type, rate and capacity on the Rooms form. The browser demo and API resolve the room type to an internal category when saving.
+
+## Cancellation pilot
+
+- Setup has a separate Cancellation fees tab. The demo applies time-based fees to bookings. The backend stores the settings for future use. New bookings save the policy in effect at creation. The review shows used charges, fees, and the refund or balance due.
+- Full booking cancellation releases inventory. Draft invoices are updated or cancelled. Issued invoices link to the booking settlement. Staff record refunds separately.
+- Production follow-up includes partial cancellation, formal adjustments to issued invoices, and a server-side implementation with transactional tests.
+
+- In demo mode, an invoice linked to a cancelled booking offers a separate printable cancellation statement with the charge, refund, and remaining settlement.
