@@ -32,7 +32,7 @@ export function printDemoInvoice(
     business.logo,
   )
     ? `<img src="${business.logo}" alt="">`
-    : '';
+    : '<img src="/src-logo.png" alt="SRC">';
   const format = (value: unknown) => escape(currency(value, invoice.currency));
   const totalRow = (caption: string, value: unknown, highlighted = false) =>
     `<tr${highlighted ? ' class="band"' : ''}><th scope="row">${caption}</th><td class="right">${format(value)}</td></tr>`;

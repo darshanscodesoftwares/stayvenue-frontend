@@ -1524,3 +1524,19 @@ textarea {
   outline: 2px solid var(--focus);
   outline-offset: 4px;
 }
+
+.brand-logo {
+  width: 56px;
+  height: 38px;
+  object-fit: contain;
+  flex: none;
+  background: white;
+  border-radius: 5px;
+}
+.login-brand .brand-logo {
+  width: 76px;
+  height: 46px;
+}
+.workspace-collapsed .brand-logo {
+  width: 54px;
+}
