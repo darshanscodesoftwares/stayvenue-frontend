@@ -69,9 +69,3 @@ Demo mode is selected with `VITE_DEMO_MODE=true`. IndexedDB stores each browserâ
 - Frontend cancellation controls now call the API in backend mode. Production builds use /api/v1 with a Vercel rewrite to api-src.mycarboy.in. Set FRONTEND_URL to https://sri-ranga-complex.vercel.app on IONOS. Deploy migration 007 before starting the updated API.
 - Verified API cancellation, original invoice linkage, full refund and duplicate refund retry locally. Local test records were created with Cancellation test names.
 - Remote deployment, HTTPS, proxy cookie handling and backups still require verification on the IONOS and Vercel services.
-
-## SRC logo and rate autofill
-
-- Selecting a room or venue fills its saved rate in the editable price field.
-- The supplied SRC logo appears on sign-in, sidebar branding and browser invoice fallback. The browser tab uses a compact SRC icon.
-- Migration 008 fills an empty invoice logo. Existing uploaded invoice logos can be replaced in Business details.

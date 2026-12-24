@@ -598,11 +598,7 @@ function BookingLine({
                 onChange={(e) =>
                   update({
                     resource_id: e.target.value,
-                    unit_price: String(
-                      options.data?.find(
-                        (resource) => resource.id === e.target.value,
-                      )?.default_price ?? '',
-                    ),
+                    unit_price: '',
                     quantity: '',
                   })
                 }

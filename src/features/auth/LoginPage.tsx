@@ -1,7 +1,7 @@
 import { demoMode } from '@/services/demoMode';
 import { LanguageSwitcher } from '@/i18n/LanguageSwitcher';
 import { useTranslation } from '@/i18n/useLanguage';
-import { ArrowRight, Eye, EyeOff, LockKeyhole } from 'lucide-react';
+import { ArrowRight, Building2, Eye, EyeOff, LockKeyhole } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAppDispatch } from '@/hooks/store';
@@ -42,7 +42,9 @@ export function LoginPage({
       <section className="login-form-area">
         <div className="login-header">
           <div className="login-brand">
-            <img className="brand-logo" src="/src-logo.png" alt="SRC" />
+            <span className="brand-mark">
+              <Building2 size={22} />
+            </span>
             <span>{appName}</span>
           </div>
           <LanguageSwitcher />

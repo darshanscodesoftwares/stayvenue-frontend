@@ -3,6 +3,7 @@ import { demoMode } from '@/services/demoMode';
 import { useTranslation } from '@/i18n/useLanguage';
 import type { WorkspaceContext } from '@/hooks/useWorkspace';
 import {
+  Building2,
   CalendarDays,
   ChevronLeft,
   ChevronRight,
@@ -114,7 +115,9 @@ export function WorkspaceLayout({ appName }: { appName: string }) {
             aria-label={appName + ' ' + t('Today')}
             onClick={() => setOpen(false)}
           >
-            <img className="brand-logo" src="/src-logo.png" alt="SRC" />
+            <span className="brand-mark">
+              <Building2 size={21} />
+            </span>
             <span className="brand-name">{appName}</span>
           </NavLink>
           <button
