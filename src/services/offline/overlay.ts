@@ -1,8 +1,14 @@
 /** Fills reads from the snapshot, and adds unsynced records to server data. */
 import type { Booking, Customer, Page, Resource } from '@/types/workspace';
 import { readCache } from './db';
-import { markTaken, reservations, type Snapshot } from './local';
-import { myEntries, reloadOutbox, type Entry } from './outbox';
+import { applyQueued, markTaken, reservations, type Snapshot } from './local';
+import {
+  isCreate,
+  isEdit,
+  myEntries,
+  reloadOutbox,
+  type Entry,
+} from './outbox';
 
 export const snapshotPath = '/offline/snapshot';
 export const readSnapshot = async () =>
@@ -21,25 +27,46 @@ const pageOf = <T>(items: T[]): Page<T> => ({
 const matches = (q: string, ...values: (string | undefined)[]) =>
   values.join(' ').toLowerCase().includes(q.toLowerCase());
 
-/** The latest unsynced version of each record. */
-function latest(entries: Entry[], entity: Entry['entity']) {
+/** The latest unsynced version of each customer. */
+function latestCustomers(entries: Entry[]) {
   return new Map(
     entries
-      .filter((entry) => entry.entity === entity)
+      .filter((entry) => entry.entity === 'customer')
       .map((entry) => [entry.entityId, entry]),
   );
 }
-const tagged = <T extends Booking | Customer>(entry: Entry) => ({
-  ...(entry.record as T),
+const tagged = (entry: Entry) => ({
+  ...(entry.record as Customer),
   sync: entry.state,
 });
+
+/** The last version of a booking the server gave this device. */
+export async function knownBooking(id: string) {
+  return (
+    ((await readCache('/bookings/' + id))?.data as Booking | undefined) ??
+    (await readSnapshot())?.bookings.find((booking) => booking.id === id)
+  );
+}
+
+/** A booking as it will be once its queued changes are applied. */
+function withQueued(base: Booking | undefined, own: Entry[]) {
+  // Without a known version, the entry holds how the booking looked here.
+  const booking = applyQueued(base, own) ?? (own.at(-1)?.record as Booking);
+  return {
+    ...booking,
+    sync: own.some((entry) => entry.state === 'attention')
+      ? ('attention' as const)
+      : ('pending' as const),
+    unsent_details: own.some(isEdit),
+  };
+}
 
 /** A record that only exists here, so the server cannot be asked about it. */
 export async function localOnly(path: string) {
   const { parts } = split(path);
   const entries = myEntries(await reloadOutbox());
   return entries.some(
-    (entry) => entry.method === 'post' && entry.entityId === parts[1],
+    (entry) => isCreate(entry) && entry.entityId === parts[1],
   );
 }
 
@@ -105,15 +132,17 @@ export async function overlay(path: string, data: unknown): Promise<unknown> {
     );
   }
   if (parts[0] === 'bookings') {
-    const bookings = latest(entries, 'booking');
+    const ownOf = (id: string) =>
+      entries.filter(
+        (entry) => entry.entity === 'booking' && entry.entityId === id,
+      );
     if (parts.length === 2) {
-      const entry = bookings.get(parts[1]!);
-      // After a stale edit, show what is really on the server.
-      if (!entry || (entry.code === 'BOOKING_CHANGED' && data))
-        return data && entry
-          ? { ...(data as Booking), sync: entry.state }
-          : data;
-      return tagged<Booking>(entry);
+      const own = ownOf(parts[1]!);
+      if (!own.length) return data;
+      return withQueued(
+        (data as Booking | undefined) ?? (await knownBooking(parts[1]!)),
+        own,
+      );
     }
     // Only the plain list: date, payment and dashboard filters need the server.
     const filtered = [
@@ -126,8 +155,27 @@ export async function overlay(path: string, data: unknown): Promise<unknown> {
     if (parts.length !== 1 || filtered) return data;
     const kind = url.searchParams.get('kind');
     const status = url.searchParams.get('status');
+    const listed = (data as Page<Booking> | undefined)?.items ?? [];
+    const bookings = new Map<string, Booking>();
+    for (const { entity, entityId } of entries) {
+      if (entity !== 'booking' || bookings.has(entityId)) continue;
+      const known = await knownBooking(entityId);
+      const row = listed.find((item) => item.id === entityId);
+      bookings.set(
+        entityId,
+        withQueued(
+          row
+            ? {
+                ...known,
+                ...row,
+                payments: row.payments ?? known?.payments ?? [],
+              }
+            : known,
+          ownOf(entityId),
+        ),
+      );
+    }
     const local = [...bookings.values()]
-      .map((entry) => tagged<Booking>(entry))
       .filter(
         (booking) =>
           (!kind || booking.kind === kind) &&
@@ -144,8 +192,9 @@ export async function overlay(path: string, data: unknown): Promise<unknown> {
       Page<Booking> | undefined;
     if (!page) return data;
     const others = page.items.filter((item) => !bookings.has(item.id));
-    const added = local.filter(
-      (booking) => !page.items.some((item) => item.id === booking.id),
+    // The server's total already includes the ones it knows.
+    const added = local.filter((booking) =>
+      ownOf(booking.id).some(isCreate),
     ).length;
     return {
       ...page,
@@ -154,10 +203,10 @@ export async function overlay(path: string, data: unknown): Promise<unknown> {
     };
   }
   if (parts[0] === 'customers') {
-    const customers = latest(entries, 'customer');
+    const customers = latestCustomers(entries);
     if (parts.length === 1) {
       const local = [...customers.values()]
-        .map((entry) => tagged<Customer>(entry))
+        .map(tagged)
         .filter((c) => matches(q, c.name, c.mobile, c.email))
         .reverse();
       const page = (data ?? (local.length ? pageOf([]) : undefined)) as
@@ -173,9 +222,16 @@ export async function overlay(path: string, data: unknown): Promise<unknown> {
     const entry = customers.get(parts[1]!);
     if (entry && parts[2] === 'history')
       return {
-        customer: tagged<Customer>(entry),
-        bookings: [...latest(entries, 'booking').values()]
-          .map((item) => item.record as Booking)
+        customer: tagged(entry),
+        // A new customer's bookings are new as well.
+        bookings: entries
+          .filter((item) => item.entity === 'booking' && isCreate(item))
+          .map((item) =>
+            withQueued(
+              undefined,
+              entries.filter((other) => other.entityId === item.entityId),
+            ),
+          )
           .filter((booking) => booking.customer_id === parts[1]),
         invoices: [],
         payments: [],

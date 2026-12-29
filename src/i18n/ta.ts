@@ -691,6 +691,11 @@ export const tamil: Readonly<Record<string, string>> = {
   Synced: 'ஒத்திசைந்தது',
   'Discard this change? It exists only on this device and is lost.':
     'இந்த மாற்றத்தை நீக்கவா? இது இந்தச் சாதனத்தில் மட்டுமே உள்ளது.',
+  'Discard this? {0} payment records that exist only on this device are lost with it.':
+    'இதை நீக்கவா? இந்தச் சாதனத்தில் மட்டுமே உள்ள {0} கட்டணப் பதிவுகளும் இழக்கப்படும்.',
+  'This device still has to send changes to this booking. Receipt numbers appear once they sync.':
+    'இந்த முன்பதிவின் மாற்றங்கள் இன்னும் அனுப்பப்படவில்லை. ஒத்திசைத்ததும் ரசீது எண்கள் தோன்றும்.',
+  'Security deposit': 'பாதுகாப்பு வைப்புத்தொகை',
   'Changes on this device': 'இந்தச் சாதனத்தில் உள்ள மாற்றங்கள்',
   'Sync now': 'இப்போது ஒத்திசை',
   'Everything is synced.': 'அனைத்தும் ஒத்திசைக்கப்பட்டது.',

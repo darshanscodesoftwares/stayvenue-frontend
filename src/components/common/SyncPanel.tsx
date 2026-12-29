@@ -5,11 +5,19 @@ import { getLocale } from '@/i18n/language';
 import { useTranslation } from '@/i18n/useLanguage';
 import {
   discard,
+  dropped,
   getEntries,
+  isEdit,
+  isPayment,
+  isStatus,
   myEntries,
   subscribeOutbox,
+  updateEntry,
   type Entry,
 } from '@/services/offline/outbox';
+import { bookingStatusLabel } from '@/features/bookings/status';
+import type { Booking, BookingStatus } from '@/types/workspace';
+import { currency, labelize } from '@/utils/format';
 import { sync } from '@/services/offline/sync';
 import { SyncTag } from './SyncTag';
 
@@ -68,12 +76,35 @@ function SyncDialog({
     await sync().finally(() => setPending(false));
   }
   function remove(entry: Entry) {
+    const payments = dropped(entry, entries).filter(isPayment).length;
     if (
       window.confirm(
-        t('Discard this change? It exists only on this device and is lost.'),
+        payments
+          ? t(
+              'Discard this? {0} payment records that exist only on this device are lost with it.',
+              payments,
+            )
+          : t(
+              'Discard this change? It exists only on this device and is lost.',
+            ),
       )
     )
       void discard(entry);
+  }
+  function describe(entry: Entry) {
+    const booking = entry.record as Booking;
+    if (isPayment(entry))
+      return [
+        t(entry.body.kind === 'deposit' ? 'Security deposit' : 'Payment'),
+        currency(String(entry.body.amount), booking.currency),
+        labelize(String(entry.body.method)),
+      ].join(' · ');
+    if (isStatus(entry))
+      return bookingStatusLabel(
+        entry.body.status as BookingStatus,
+        booking.kind,
+      );
+    return t(entry.method === 'post' ? 'New' : 'Edit');
   }
   const time = new Intl.DateTimeFormat(getLocale(), {
     day: 'numeric',
@@ -102,13 +133,31 @@ function SyncDialog({
               </strong>{' '}
               <SyncTag state={entry.state} />
               <small>
-                {t(entry.method === 'post' ? 'New' : 'Edit')} ·{' '}
-                {time.format(entry.createdAt)}
+                {describe(entry)} · {time.format(entry.createdAt)}
               </small>
               {entry.error && <p className="form-error">{t(entry.error)}</p>}
             </div>
             <div className="mini-actions">
+              {entry.state === 'attention' &&
+                entry.code !== 'BOOKING_CHANGED' && (
+                  <button
+                    type="button"
+                    className="button secondary"
+                    onClick={() =>
+                      void updateEntry({
+                        ...entry,
+                        state: 'pending',
+                        attempts: 0,
+                        error: undefined,
+                        code: undefined,
+                      })
+                    }
+                  >
+                    {t('Try again')}
+                  </button>
+                )}
               {entry.entity === 'booking' &&
+                isEdit(entry) &&
                 entry.state === 'attention' &&
                 entry.code !== 'BOOKING_CHANGED' && (
                   <Link

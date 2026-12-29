@@ -24,6 +24,14 @@ export type Entry = {
   code?: string;
 };
 
+type Routed = Pick<Entry, 'path'>;
+export const isPayment = ({ path }: Routed) => path === '/payments';
+export const isStatus = ({ path }: Routed) => path.endsWith('/status');
+/** Creates a record, or replaces its details. */
+export const isEdit = (entry: Routed) => !isPayment(entry) && !isStatus(entry);
+export const isCreate = ({ path }: Routed) =>
+  path === '/customers' || path === '/bookings';
+
 let entries: Entry[] = [];
 const listeners = new Set<() => void>();
 const channel =
@@ -71,17 +79,22 @@ export async function updateEntry(entry: Entry) {
   await changed();
 }
 
-/** Dropping a record's first change drops the later ones built on it. */
+/** What goes when an entry is discarded: also the later ones built on it. */
+export function dropped(entry: Entry, list: Entry[]) {
+  return list.filter(
+    (other) =>
+      other.seq === entry.seq ||
+      (other.entityId === entry.entityId &&
+        other.seq! > entry.seq! &&
+        // Money already collected goes only when the booking itself does.
+        (isCreate(entry) ||
+          (isEdit(entry) && isEdit(other)) ||
+          (isStatus(entry) && isStatus(other)))),
+  );
+}
 export async function discard(entry: Entry) {
   const list = await reloadOutbox();
-  await removeEntries(
-    list
-      .filter(
-        (other) =>
-          other.entityId === entry.entityId && other.seq! >= entry.seq!,
-      )
-      .map((other) => other.seq!),
-  );
+  await removeEntries(dropped(entry, list).map((other) => other.seq!));
 }
 
 void reloadOutbox();

@@ -1,3 +1,4 @@
+import { SyncTag } from '@/components/common/SyncTag';
 import { demoMode } from '@/services/demoMode';
 import { useTranslation } from '@/i18n/useLanguage';
 import { currency, displayDate, labelize } from '@/utils/format';
@@ -73,7 +74,11 @@ export function PaymentsTable({
               {items.map((item) => (
                 <tr key={item.id}>
                   <td>
-                    <strong>{item.receipt_number}</strong>
+                    {item.sync ? (
+                      <SyncTag state={item.sync} />
+                    ) : (
+                      <strong>{item.receipt_number}</strong>
+                    )}
                     {item.target_reference && (
                       <small className="block text-muted">
                         {item.target_reference}
@@ -90,7 +95,7 @@ export function PaymentsTable({
                   <td>{displayDate(item.received_at)}</td>
                   <td>
                     <div className="row-actions">
-                      {!demoMode && (
+                      {!demoMode && !item.sync && (
                         <button
                           className="icon-button"
                           aria-label={t(
@@ -104,6 +109,7 @@ export function PaymentsTable({
                         </button>
                       )}
                       {admin &&
+                        !item.sync &&
                         Number(item.refundable_amount ?? item.net) > 0 && (
                           <button
                             className="icon-button"

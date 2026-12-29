@@ -257,13 +257,10 @@ function BookingForm({
             ? t('Booking updated')
             : t('Booking created'),
       );
-      // Payments are recorded against synced bookings only.
       navigate(
         '/bookings/' +
           result.id +
-          (submitter?.value === 'advance' && !result.sync
-            ? '?payment=advance'
-            : ''),
+          (submitter?.value === 'advance' ? '?payment=advance' : ''),
       );
     } catch (cause) {
       setError(errorMessage(cause));

@@ -36,7 +36,7 @@ export function RecordPayment({
     setError('');
     const payload = Object.fromEntries(new FormData(event.currentTarget));
     try {
-      await save<Payment>('/payments', {
+      const saved = await save<Payment>('/payments', {
         ...payload,
         request_id: requestId,
         parent_id: parentId,
@@ -44,7 +44,11 @@ export function RecordPayment({
         kind: deposit ? 'deposit' : 'payment',
       });
       toast.success(
-        deposit ? t('Security deposit recorded') : t('Payment recorded'),
+        saved.sync
+          ? t('Saved on this device. It will sync when the server is reached.')
+          : deposit
+            ? t('Security deposit recorded')
+            : t('Payment recorded'),
       );
       onSaved();
     } catch (cause) {

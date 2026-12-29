@@ -56,6 +56,9 @@ export type BookingStatus =
 export type Kind = 'lodging' | 'venue' | 'service';
 export type Payment = {
   id: string;
+  request_id?: string;
+  /** Set while only this device has it. */
+  sync?: 'pending' | 'attention';
   receipt_number: string;
   kind?: 'payment' | 'deposit';
   method: string;
@@ -129,6 +132,8 @@ export type Booking = Financials & {
   updated_at?: string;
   /** Set while this device still has changes to send. */
   sync?: 'pending' | 'attention';
+  /** The rooms or details themselves are still unsent. */
+  unsent_details?: boolean;
   deposit: string | number;
   invoice_id: string | null;
   invoice_status?: 'draft' | 'issued' | null;

@@ -1,17 +1,25 @@
 /** Saves customers and bookings directly, or queues them on this device. */
 import type { Booking, Customer } from '@/types/workspace';
 import { getConnection, markOffline } from './connection';
-import { localBooking } from './local';
+import {
+  applyQueued,
+  checkAction,
+  localBooking,
+  localPayment,
+  withPayment,
+} from './local';
 import {
   addEntry,
   currentUser,
+  isCreate,
+  isEdit,
+  isPayment,
   myEntries,
   reloadOutbox,
   removeEntries,
   type Entry,
 } from './outbox';
-import { overlay, readSnapshot } from './overlay';
-import { readCache } from './db';
+import { knownBooking, readSnapshot } from './overlay';
 
 export type Change = {
   method: 'post' | 'put';
@@ -42,6 +50,19 @@ export function queueable(
   const entityId = method === 'put' && /^\/bookings\/([^/]+)$/.exec(path)?.[1];
   if (method === 'put' && entityId)
     return { method, path, body, entity: 'booking', entityId };
+  if (method !== 'post') return undefined;
+  // Cancelling, and paying against an invoice, need the server's figures.
+  const moving = /^\/bookings\/([^/]+)\/status$/.exec(path)?.[1];
+  if (moving && body.status !== 'cancelled')
+    return { method, path, body, entity: 'booking', entityId: moving };
+  if (path === '/payments' && body.parent_type === 'booking')
+    return {
+      method,
+      path,
+      body,
+      entity: 'booking',
+      entityId: String(body.parent_id),
+    };
   return undefined;
 }
 
@@ -54,12 +75,28 @@ export async function saveChange<T>(
   const userId = currentUser();
   const all = myEntries(await reloadOutbox());
   const own = all.filter((entry) => entry.entityId === change.entityId);
-  const failedFrom = own.find((entry) => entry.state === 'attention')?.seq;
-  // Saving again replaces what the server rejected.
+  // Saving the details again replaces the ones the server rejected. Payments
+  // and status changes made since then stay, and follow in the same order.
+  const failed = isEdit(change)
+    ? own.find((entry) => isEdit(entry) && entry.state === 'attention')
+    : undefined;
   const replaced = own.filter(
-    (entry) => failedFrom !== undefined && entry.seq! >= failedFrom,
+    (entry) => failed && isEdit(entry) && entry.seq! >= failed.seq!,
   );
-  if (replaced.some((entry) => entry.method === 'post')) {
+  const kept = own.filter((entry) => !replaced.includes(entry));
+  // A stale edit is redone from the latest version, so it keeps the new one.
+  if (failed && !isCreate(failed) && failed.code !== 'BOOKING_CHANGED')
+    change = {
+      ...change,
+      body: { ...change.body, base_updated_at: failed.body.base_updated_at },
+    };
+  // Later status changes start from the status first asked for.
+  if (failed?.entity === 'booking' && kept.some((e) => e.seq! > failed.seq!))
+    change = {
+      ...change,
+      body: { ...change.body, status: failed.body.status },
+    };
+  if (replaced.some(isCreate)) {
     change = {
       ...change,
       method: 'post',
@@ -69,7 +106,8 @@ export async function saveChange<T>(
     delete change.body.base_updated_at;
   }
   const waiting =
-    own.length > replaced.length ||
+    // A refused payment holds nothing else up.
+    kept.some((entry) => !isPayment(entry) || entry.state === 'pending') ||
     all.some(
       (entry) =>
         entry.entity === 'customer' &&
@@ -90,9 +128,20 @@ export async function saveChange<T>(
       if (reason === 'offline') markOffline();
     }
   }
-  const record = await preview(change, all);
+  // Keep the time the money changed hands, not the time it syncs.
+  if (isPayment(change))
+    change = {
+      ...change,
+      body: { ...change.body, received_at: new Date().toISOString() },
+    };
+  const record = await preview(
+    change,
+    all.filter((entry) => !replaced.includes(entry)),
+    failed?.seq,
+  );
   await addEntry(
     {
+      ...(failed ? { seq: failed.seq } : {}),
       id: key,
       userId,
       ...change,
@@ -109,6 +158,7 @@ export async function saveChange<T>(
 async function preview(
   change: Change,
   queued: Entry[],
+  slot = Infinity,
 ): Promise<Booking | Customer> {
   const { body, entityId } = change;
   if (change.entity === 'customer') {
@@ -121,17 +171,25 @@ async function preview(
       address: value('address'),
     };
   }
+  const prior = applyQueued(
+    await knownBooking(entityId),
+    queued.filter((entry) => entry.entityId === entityId && entry.seq! < slot),
+  );
+  if (!isEdit(change)) {
+    if (!prior) throw new Error('This is not saved for offline use.');
+    checkAction(prior, change);
+    if (!isPayment(change))
+      return { ...prior, status: body.status as Booking['status'] };
+    return withPayment(
+      prior,
+      localPayment({ body, state: 'pending' } as Entry, prior.currency),
+    );
+  }
   const snapshot = await readSnapshot();
   if (!snapshot)
     throw new Error(
       'This device has no saved data yet. Connect to the internet once first.',
     );
-  const path = '/bookings/' + entityId;
-  const prior = (await overlay(
-    path,
-    (await readCache(path))?.data ??
-      snapshot.bookings.find((booking) => booking.id === entityId),
-  )) as Booking | undefined;
   if (change.method === 'put' && !prior)
     throw new Error('This is not saved for offline use.');
   const customer =

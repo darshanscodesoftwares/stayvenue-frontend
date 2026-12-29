@@ -4,11 +4,12 @@ import type {
   Customer,
   Item,
   Kind,
+  Payment,
   Resource,
   Settings,
 } from '@/types/workspace';
 import { calculateGst, GST_RATE } from '@/utils/gst';
-import type { Entry } from './outbox';
+import { isEdit, isPayment, isStatus, type Entry } from './outbox';
 
 export type Reservation = {
   booking_id: string;
@@ -40,7 +41,7 @@ export function reservations(
 ): Reservation[] {
   const local = new Map(
     queued
-      .filter((entry) => entry.entity === 'booking')
+      .filter((entry) => entry.entity === 'booking' && isEdit(entry))
       .filter((entry) => entry.state === 'pending')
       .map((entry) => [entry.entityId, entry.record as Booking]),
   );
@@ -79,6 +80,112 @@ export function markTaken(
         (entry) => entry.resource_id === resource.id && overlaps(entry, range),
       ),
   }));
+}
+
+/** Adds a payment to a booking, unless the booking already includes it. */
+export function withPayment(booking: Booking, payment: Payment): Booking {
+  const payments = booking.payments ?? [];
+  if (payments.some((other) => other.request_id === payment.request_id))
+    return booking;
+  const amount = Number(payment.amount);
+  const next = { ...booking, payments: [payment, ...payments] };
+  if (payment.kind === 'deposit')
+    return { ...next, deposit: paise(Number(booking.deposit) + amount) };
+  const less = (value: string | number) =>
+    Math.max(0, paise(Number(value) - amount));
+  const balance = less(booking.balance);
+  return {
+    ...next,
+    paid: paise(Number(booking.paid) + amount),
+    balance,
+    invoice_balance:
+      booking.invoice_balance == null
+        ? booking.invoice_balance
+        : less(booking.invoice_balance),
+    payment_status: balance > 0 ? 'partially_paid' : 'paid',
+  };
+}
+
+export function localPayment(entry: Entry, currency: string): Payment {
+  const { body } = entry;
+  const amount = Number(body.amount);
+  return {
+    id: String(body.request_id),
+    request_id: String(body.request_id),
+    sync: entry.state,
+    receipt_number: '',
+    kind: body.kind as Payment['kind'],
+    method: String(body.method),
+    amount,
+    net: amount,
+    refunded: 0,
+    refundable_amount: 0,
+    reference: String(body.reference ?? ''),
+    notes: String(body.notes ?? ''),
+    received_at: String(body.received_at),
+    currency,
+  };
+}
+
+/** Applies a booking's queued changes, in order, to its last known version. */
+export function applyQueued(
+  base: Booking | undefined,
+  queued: Entry[],
+): Booking | undefined {
+  return queued.reduce<Booking | undefined>((booking, entry) => {
+    if (isEdit(entry)) {
+      // After a stale edit, show what is really on the server.
+      if (entry.code === 'BOOKING_CHANGED' && booking) return booking;
+      const next = entry.record as Booking;
+      if (!booking) return next;
+      // Payments are not part of an edit, so they come from the booking.
+      const paid = Number(booking.paid);
+      const total = Number(next.total);
+      return {
+        ...next,
+        reference: booking.reference,
+        paid,
+        deposit: booking.deposit,
+        payments: booking.payments ?? next.payments,
+        balance: Math.max(0, paise(total - paid)),
+        payment_status:
+          total <= paid ? 'paid' : paid > 0 ? 'partially_paid' : 'unpaid',
+      };
+    }
+    // The server refused it, so it has not happened there.
+    if (!booking || entry.state === 'attention') return booking;
+    if (isStatus(entry))
+      return { ...booking, status: entry.body.status as Booking['status'] };
+    return isPayment(entry)
+      ? withPayment(booking, localPayment(entry, booking.currency))
+      : booking;
+  }, base);
+}
+
+const nextStatus: Partial<Record<Booking['status'], Booking['status']>> = {
+  pending: 'confirmed',
+  confirmed: 'in_progress',
+  in_progress: 'completed',
+};
+/** The server's own checks, as far as this device can make them. */
+export function checkAction(
+  booking: Booking,
+  entry: Pick<Entry, 'path' | 'body'>,
+) {
+  const { body } = entry;
+  if (isStatus(entry)) {
+    if (nextStatus[booking.status] !== body.status)
+      throw new Error('This status change is unavailable.');
+    return;
+  }
+  if (booking.status === 'cancelled' && !booking.cancellation)
+    throw new Error('Payments require an active booking or an issued invoice.');
+  const due =
+    booking.invoice_status === 'issued' && !booking.cancellation
+      ? (booking.invoice_balance ?? booking.balance)
+      : booking.balance;
+  if (body.kind !== 'deposit' && Number(body.amount) > Number(due))
+    throw new Error('The payment exceeds the outstanding balance.');
 }
 
 type Line = {

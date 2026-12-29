@@ -71,7 +71,8 @@ export function BookingDetail() {
       'completed',
     ],
   };
-  const action = booking.sync ? undefined : actions[booking.status];
+  const action =
+    booking.sync === 'attention' ? undefined : actions[booking.status];
   const cancellable =
     !booking.sync &&
     ['pending', 'confirmed', 'in_progress'].includes(booking.status);
@@ -82,7 +83,6 @@ export function BookingDetail() {
       ? (booking.invoice_balance ?? booking.balance)
       : booking.balance;
   const showAdvance =
-    !booking.sync &&
     params.get('payment') === 'advance' &&
     booking.status !== 'cancelled' &&
     booking.invoice_status !== 'issued' &&
@@ -119,7 +119,7 @@ export function BookingDetail() {
     setPending(true);
     setError('');
     try {
-      await save('/bookings/' + booking.id + '/status', {
+      const saved = await save<Booking>('/bookings/' + booking.id + '/status', {
         status,
         reason,
         ...(status === 'cancelled'
@@ -129,11 +129,13 @@ export function BookingDetail() {
       close();
       result.reload();
       toast.success(
-        status === 'cancelled'
-          ? t('Booking cancelled')
-          : status === 'confirmed'
-            ? t('Booking confirmed')
-            : bookingStatusLabel(status, booking.kind),
+        saved.sync
+          ? t('Saved on this device. It will sync when the server is reached.')
+          : status === 'cancelled'
+            ? t('Booking cancelled')
+            : status === 'confirmed'
+              ? t('Booking confirmed')
+              : bookingStatusLabel(status, booking.kind),
       );
     } catch (cause) {
       if (status === 'cancelled') setError(errorMessage(cause));
@@ -220,9 +222,11 @@ export function BookingDetail() {
         <p className="notice mb-3" role="status">
           <SyncTag state={booking.sync} />{' '}
           {t(
-            booking.sync === 'pending'
-              ? 'This device still has to send this booking. The room is not guaranteed until it syncs, and the totals are estimates.'
-              : 'The server did not accept the change. Open the sync list in the header to fix or discard it.',
+            booking.sync === 'pending' && !booking.unsent_details
+              ? 'This device still has to send changes to this booking. Receipt numbers appear once they sync.'
+              : booking.sync === 'pending'
+                ? 'This device still has to send this booking. The room is not guaranteed until it syncs, and the totals are estimates.'
+                : 'The server did not accept the change. Open the sync list in the header to fix or discard it.',
           )}
         </p>
       )}
@@ -249,10 +253,9 @@ export function BookingDetail() {
           <section className="panel">
             <div className="panel-heading">
               <h2>{t('Payments')}</h2>
-              {!booking.sync &&
-                (booking.cancellation ||
-                  (booking.status !== 'cancelled' &&
-                    booking.invoice_status !== 'issued')) &&
+              {(booking.cancellation ||
+                (booking.status !== 'cancelled' &&
+                  booking.invoice_status !== 'issued')) &&
                 Number(paymentDue) > 0 && (
                   <button
                     className="button primary"

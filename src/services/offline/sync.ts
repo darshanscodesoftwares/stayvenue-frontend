@@ -1,17 +1,22 @@
 /** Sends queued changes to the server, oldest first. */
 import axios from 'axios';
 import { api, isUnreachable } from '@/services/api';
-import type { Booking } from '@/types/workspace';
+import type { Booking, Payment } from '@/types/workspace';
 import { markOffline, markOnline } from './connection';
 import { writeCache } from './db';
+import { localPayment, withPayment } from './local';
 import {
   currentUser,
+  isEdit,
+  isPayment,
+  isStatus,
   myEntries,
   reloadOutbox,
   removeEntries,
   updateEntry,
   type Entry,
 } from './outbox';
+import { knownBooking } from './overlay';
 import { prefetch } from './prefetch';
 
 let running: Promise<void> | undefined;
@@ -31,20 +36,29 @@ export function sync(): Promise<void> {
   return running;
 }
 
-async function send() {
+/** The oldest change that does not wait for another one. */
+function nextToSend(entries: Entry[]) {
   const held = new Set<string>();
+  for (const entry of entries) {
+    if (entry.state === 'attention') {
+      // A refused payment holds nothing else up.
+      if (!isPayment(entry)) held.add(entry.entityId);
+    } else if (
+      // A booking waits for its new customer.
+      held.has(entry.entityId) ||
+      (isEdit(entry) && held.has(String(entry.body.customer_id)))
+    )
+      held.add(entry.entityId);
+    else return entry;
+  }
+  return undefined;
+}
+
+async function send() {
   let sent = 0;
   for (;;) {
     // Read again each time: the previous step may have changed later entries.
-    const entry = myEntries(await reloadOutbox()).find((candidate) => {
-      if (held.has(candidate.entityId)) return false;
-      if (candidate.state === 'attention') {
-        held.add(candidate.entityId);
-        return false;
-      }
-      // A booking waits for its new customer.
-      return !held.has(String(candidate.body.customer_id));
-    });
+    const entry = nextToSend(myEntries(await reloadOutbox()));
     if (!entry) break;
     try {
       const response = await api[entry.method]<{ data: { id: string } }>(
@@ -57,19 +71,39 @@ async function send() {
       sent += 1;
     } catch (error) {
       if (!(await keep(entry, error))) break;
-      held.add(entry.entityId);
     }
   }
   if (sent) await prefetch(true);
 }
 
 async function finish(entry: Entry, result: unknown) {
-  if (entry.entity === 'booking') {
-    const booking = result as Booking;
+  if (isPayment(entry)) {
+    // Saved with its receipt number, so it cannot look unpaid if the
+    // connection drops before the booking is loaded again.
+    const known = await knownBooking(entry.entityId);
+    if (known)
+      await writeCache(
+        '/bookings/' + entry.entityId,
+        withPayment(known, {
+          ...localPayment(entry, known.currency),
+          ...(result as Payment),
+          sync: undefined,
+        }),
+      );
+  } else if (entry.entity === 'booking') {
+    const booking = result as Booking & { replaced_version?: string };
     await writeCache('/bookings/' + booking.id, booking);
     // Later edits of this booking now build on the version just saved.
     for (const later of myEntries(await reloadOutbox()))
-      if (later.entityId === entry.entityId && later.seq! > entry.seq!)
+      if (
+        later.entityId === entry.entityId &&
+        later.seq! > entry.seq! &&
+        isEdit(later) &&
+        // If someone else edited it in between, leave the edit stale so the
+        // server refuses it.
+        (!isStatus(entry) ||
+          booking.replaced_version === later.body.base_updated_at)
+      )
         await updateEntry({
           ...later,
           body: { ...later.body, base_updated_at: booking.updated_at },
