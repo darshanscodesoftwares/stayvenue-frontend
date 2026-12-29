@@ -66,6 +66,22 @@ Demo mode is selected with `VITE_DEMO_MODE=true`. IndexedDB stores each browserâ
 ## Backend cancellation implementation
 
 - Added migration 007 for booking policy snapshots and cancellation settlements. The API calculates fees while holding a booking lock, releases reservations, adjusts drafts and preserves issued invoices. Refunds use the settlement excess and share the booking lock.
-- Frontend cancellation controls now call the API in backend mode. Production builds use /api/v1 with a Vercel rewrite to api-src.mycarboy.in. Set FRONTEND_URL to https://sri-ranga-complex.vercel.app on IONOS. Deploy migration 007 before starting the updated API.
+- Frontend cancellation controls now call the API in backend mode. Production builds use /api/v1 with a Vercel rewrite to the Render API. IONOS hosting is retired; see DEPLOYMENT.md in the backend repository.
 - Verified API cancellation, original invoice linkage, full refund and duplicate refund retry locally. Local test records were created with Cancellation test names.
-- Remote deployment, HTTPS, proxy cookie handling and backups still require verification on the IONOS and Vercel services.
+- Remote deployment, HTTPS, proxy cookie handling and backups still require verification on Render and Vercel.
+
+## SRC logo and rate autofill
+
+- Selecting a room or venue fills its saved rate in the editable price field.
+- The supplied SRC logo appears on sign-in, sidebar branding and browser invoice fallback. The browser tab uses a compact SRC icon.
+- Migration 008 fills an empty invoice logo. Existing uploaded invoice logos can be replaced in Business details.
+
+## Pending GST work
+
+- Migration 009 enables automatic item-based GST for new bookings and invoices. Migration 010 sets 18% on every booking (rooms, hall or both), as the client instructed. The published rate for rooms up to â‚¹7,500 per day is 5%, so SRC should confirm this with its accountant. Tamil Nadu supplier and property billing splits GST into equal CGST and SGST components.
+- Package prices and discounts are allocated proportionally to lines before determining tax. Issued historical invoices keep their existing calculation. Legacy bookings retain their calculation when converted to invoices.
+- The standard additional-service branch assumes an 18% taxable service. Catering, composite food-and-hall packages, exempt supplies, and supplies with a different place of supply need separate classification before use.
+- GST sources include the GST Council September 2025 rate changes and the CBIC service rates schedule.
+- Migration 011 stores the rate on each booking and invoice, so a later rate change does not alter existing ones. An invoice made from a booking keeps the booking's rate. A draft invoice rewritten by a cancellation adds no further GST.
+- Before migration 010, verified SQL room thresholds, mixed room/hall totals, package allocation, new booking and invoice API totals, and PDF generation locally. The local GST verification booking was cancelled after testing.
+- GST work remains local pending review and deployment of migration 009.

@@ -5,7 +5,8 @@ import { env } from '@/config/env';
 
 export const api = axios.create({
   baseURL: env.data?.VITE_API_BASE_URL,
-  timeout: 12_000,
+  // The free Render service can take about a minute to wake up.
+  timeout: 90_000,
   withCredentials: true,
   headers: { Accept: 'application/json' },
 });
