@@ -13,6 +13,9 @@ if (!root) {
   throw new Error('Missing application root element');
 }
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator)
+  void navigator.serviceWorker.register('/sw.js');
+
 createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>

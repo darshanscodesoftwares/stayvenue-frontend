@@ -1,3 +1,4 @@
+import { SyncTag } from '@/components/common/SyncTag';
 import { getLanguage } from '@/i18n/language';
 import { useTranslation } from '@/i18n/useLanguage';
 import { sampleReference } from '@/utils/sampleData';
@@ -427,6 +428,10 @@ export function CatalogPage({
                             to={'/customers/' + record.id}
                           >
                             {String(record[key])}
+                            {(record.sync === 'pending' ||
+                              record.sync === 'attention') && (
+                              <SyncTag state={record.sync} />
+                            )}
                           </Link>
                         ) : (
                           cell(
@@ -443,6 +448,8 @@ export function CatalogPage({
                       <td>
                         <button
                           className="icon-button"
+                          // Editable once the server has the record.
+                          disabled={Boolean(record.sync)}
                           aria-label={t(
                             'Edit {0} {1}',
                             t(config.singular),

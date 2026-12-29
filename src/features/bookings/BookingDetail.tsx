@@ -1,3 +1,4 @@
+import { SyncTag } from '@/components/common/SyncTag';
 import {
   CancellationBadge,
   CancellationTotals,
@@ -70,10 +71,10 @@ export function BookingDetail() {
       'completed',
     ],
   };
-  const action = actions[booking.status];
-  const cancellable = ['pending', 'confirmed', 'in_progress'].includes(
-    booking.status,
-  );
+  const action = booking.sync ? undefined : actions[booking.status];
+  const cancellable =
+    !booking.sync &&
+    ['pending', 'confirmed', 'in_progress'].includes(booking.status);
   const editable =
     ['pending', 'confirmed'].includes(booking.status) && !booking.invoice_id;
   const paymentDue =
@@ -81,6 +82,7 @@ export function BookingDetail() {
       ? (booking.invoice_balance ?? booking.balance)
       : booking.balance;
   const showAdvance =
+    !booking.sync &&
     params.get('payment') === 'advance' &&
     booking.status !== 'cancelled' &&
     booking.invoice_status !== 'issued' &&
@@ -190,6 +192,7 @@ export function BookingDetail() {
                 {t('View invoice')}
               </Link>
             ) : (
+              !booking.sync &&
               (booking.status !== 'cancelled' ||
                 Number(booking.cancellation?.total) > 0) && (
                 <button
@@ -213,6 +216,16 @@ export function BookingDetail() {
           </>
         }
       />
+      {booking.sync && (
+        <p className="notice mb-3" role="status">
+          <SyncTag state={booking.sync} />{' '}
+          {t(
+            booking.sync === 'pending'
+              ? 'This device still has to send this booking. The room is not guaranteed until it syncs, and the totals are estimates.'
+              : 'The server did not accept the change. Open the sync list in the header to fix or discard it.',
+          )}
+        </p>
+      )}
       <div className="details-grid">
         <div className="details-column">
           <section className="panel">
@@ -236,9 +249,10 @@ export function BookingDetail() {
           <section className="panel">
             <div className="panel-heading">
               <h2>{t('Payments')}</h2>
-              {(booking.cancellation ||
-                (booking.status !== 'cancelled' &&
-                  booking.invoice_status !== 'issued')) &&
+              {!booking.sync &&
+                (booking.cancellation ||
+                  (booking.status !== 'cancelled' &&
+                    booking.invoice_status !== 'issued')) &&
                 Number(paymentDue) > 0 && (
                   <button
                     className="button primary"

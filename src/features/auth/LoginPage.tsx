@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAppDispatch } from '@/hooks/store';
 import { errorMessage, save } from '@/services/api';
+import { rememberAccount } from '@/services/offline/session';
 import { signedIn, type Account } from './session';
 
 type Credentials = { email: string; password: string };
@@ -32,7 +33,9 @@ export function LoginPage({
   const login = handleSubmit(async (value) => {
     setError('');
     try {
-      dispatch(signedIn(await save<Account>('/auth/login', value)));
+      const account = await save<Account>('/auth/login', value);
+      if (!demoMode) await rememberAccount(account);
+      dispatch(signedIn(account));
     } catch (cause) {
       setError(errorMessage(cause));
     }

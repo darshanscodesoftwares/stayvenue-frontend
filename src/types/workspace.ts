@@ -29,6 +29,8 @@ export type Settings = {
 export type RecordData = { id: string } & Record<string, unknown>;
 export type Customer = {
   id: string;
+  /** Set while this device still has changes to send. */
+  sync?: 'pending' | 'attention';
   name: string;
   mobile: string;
   email: string;
@@ -124,6 +126,9 @@ export type Booking = Financials & {
   cancellation?: CancellationPreview;
   cancellation_policy?: string;
   created_at?: string;
+  updated_at?: string;
+  /** Set while this device still has changes to send. */
+  sync?: 'pending' | 'attention';
   deposit: string | number;
   invoice_id: string | null;
   invoice_status?: 'draft' | 'issued' | null;

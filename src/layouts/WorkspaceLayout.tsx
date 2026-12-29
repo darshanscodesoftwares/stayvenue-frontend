@@ -15,11 +15,27 @@ import {
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { Suspense, useLayoutEffect, useState } from 'react';
+import {
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Loading } from '@/components/ui/Workspace';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { save, errorMessage } from '@/services/api';
+import { save, errorMessage, isUnreachable } from '@/services/api';
+import { ConnectionStatus } from '@/components/common/ConnectionStatus';
+import {
+  getConnection,
+  subscribeConnection,
+} from '@/services/offline/connection';
+import { prefetch } from '@/services/offline/prefetch';
+import { clearLocalData, deferLogout } from '@/services/offline/session';
+import { SyncButton } from '@/components/common/SyncPanel';
+import { myEntries, reloadOutbox } from '@/services/offline/outbox';
+import { sync } from '@/services/offline/sync';
 import { useAppDispatch, useAppSelector } from '@/hooks/store';
 import { signedOut } from '@/features/auth/session';
 import { useQuery } from '@/hooks/useQuery';
@@ -58,6 +74,19 @@ export function WorkspaceLayout({ appName }: { appName: string }) {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const settings = useQuery<Settings>('/settings');
+  const { online } = useSyncExternalStore(subscribeConnection, getConnection);
+  useEffect(() => {
+    if (demoMode || !online) return;
+    const run = () => void sync();
+    void sync().then(() => prefetch());
+    const timer = window.setInterval(run, 30_000);
+    // A queued change made while online is sent straight away.
+    window.addEventListener('src:changed', run);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('src:changed', run);
+    };
+  }, [online]);
   const base = location.pathname.split('/').slice(0, 2).join('/');
   const current = nav.find((item) => item.path === base)?.label ?? 'Workspace';
   const initials = user?.name
@@ -71,14 +100,30 @@ export function WorkspaceLayout({ appName }: { appName: string }) {
     localStorage.setItem('stayvenue.sidebar', next ? 'collapsed' : 'expanded');
   };
   async function logout() {
+    const waiting = demoMode ? 0 : myEntries(await reloadOutbox()).length;
+    if (
+      waiting &&
+      !window.confirm(
+        t(
+          '{0} unsynced changes stay on this device and sync when you sign in again. Sign out?',
+          waiting,
+        ),
+      )
+    )
+      return;
     setSigningOut(true);
     try {
       await save('/auth/logout');
-      dispatch(signedOut());
     } catch (cause) {
-      toast.error(t(errorMessage(cause)));
-      setSigningOut(false);
+      if (!isUnreachable(cause)) {
+        toast.error(t(errorMessage(cause)));
+        setSigningOut(false);
+        return;
+      }
+      deferLogout();
     }
+    await clearLocalData();
+    dispatch(signedOut());
   }
   function itemLink(item: NavItem) {
     return (
@@ -153,6 +198,8 @@ export function WorkspaceLayout({ appName }: { appName: string }) {
             <strong>{t(current)}</strong>
           </div>
           <div className="topbar-account">
+            {!demoMode && <ConnectionStatus />}
+            {!demoMode && <SyncButton />}
             <LanguageSwitcher />
             <span className="avatar">{initials}</span>
             <span className="account-text">

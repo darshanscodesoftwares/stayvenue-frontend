@@ -74,6 +74,8 @@ function BookingForm({
     preselectedId ? '/customers/' + preselectedId + '/history' : null,
   );
   const [selected, setSelected] = useState<Customer>();
+  // The version this form started from, even if the record reloads meanwhile.
+  const [baseVersion] = useState(prior?.updated_at);
   const [customerDraft, setCustomerDraft] = useState<typeof sampleCustomer>();
   const [details, setDetails] = useState({
     customer_id: preselectedId,
@@ -236,6 +238,7 @@ function BookingForm({
         prior ? '/bookings/' + prior.id : '/bookings',
         {
           ...details,
+          base_updated_at: baseVersion,
           lodging_guests: isCombined ? details.lodging_guests : undefined,
           ...pricingPayload({
             package_price: hasPackage ? packagePrice : '',
@@ -247,11 +250,20 @@ function BookingForm({
         },
         prior ? 'put' : 'post',
       );
-      toast.success(prior ? t('Booking updated') : t('Booking created'));
+      toast.success(
+        result.sync
+          ? t('Saved on this device. It will sync when the server is reached.')
+          : prior
+            ? t('Booking updated')
+            : t('Booking created'),
+      );
+      // Payments are recorded against synced bookings only.
       navigate(
         '/bookings/' +
           result.id +
-          (submitter?.value === 'advance' ? '?payment=advance' : ''),
+          (submitter?.value === 'advance' && !result.sync
+            ? '?payment=advance'
+            : ''),
       );
     } catch (cause) {
       setError(errorMessage(cause));

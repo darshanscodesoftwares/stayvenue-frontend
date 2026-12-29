@@ -13,7 +13,14 @@ import {
 import { useAppDispatch, useAppSelector } from '@/hooks/store';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { WorkspaceLayout } from '@/layouts/WorkspaceLayout';
-import { errorMessage, get } from '@/services/api';
+import { errorMessage, get, isUnreachable, save } from '@/services/api';
+import {
+  forgetAccount,
+  logoutPending,
+  logoutSent,
+  rememberAccount,
+  rememberedAccount,
+} from '@/services/offline/session';
 
 const StaffPage = lazy(() =>
   import('@/features/staff/StaffPage').then((module) => ({
@@ -107,17 +114,35 @@ export function AppRoutes({ appName }: { appName: string }) {
   const session = useAppSelector((state) => state.session);
   useEffect(() => {
     const controller = new AbortController();
-    void get<Account>('/auth/session', controller.signal)
-      .then((account) => dispatch(signedIn(account)))
-      .catch((cause: unknown) => {
+    async function openSession() {
+      try {
+        // A sign-out made offline reaches the server before anything else.
+        if (!demoMode && logoutPending()) {
+          await save('/auth/logout');
+          logoutSent();
+        }
+        const account = await get<Account>('/auth/session', controller.signal);
+        if (!demoMode) await rememberAccount(account);
+        if (!controller.signal.aborted) dispatch(signedIn(account));
+      } catch (cause) {
         if (controller.signal.aborted) return;
         if (
           (axios.isAxiosError(cause) && cause.response?.status === 401) ||
           (demoMode && cause instanceof Error && 'demoUnauthorized' in cause)
-        )
+        ) {
+          await forgetAccount();
           dispatch(signedOut());
-        else dispatch(sessionError(errorMessage(cause)));
-      });
+          return;
+        }
+        if (isUnreachable(cause)) {
+          if (logoutPending()) return void dispatch(signedOut());
+          const account = await rememberedAccount();
+          if (account) return void dispatch(signedIn(account));
+        }
+        dispatch(sessionError(errorMessage(cause)));
+      }
+    }
+    void openSession();
     const expired = () =>
       dispatch(sessionError('Your session expired. Sign in to continue.'));
     window.addEventListener('stayvenue:session-expired', expired);

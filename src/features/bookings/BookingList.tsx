@@ -1,3 +1,4 @@
+import { SyncTag } from '@/components/common/SyncTag';
 import { getLocale } from '@/i18n/language';
 import { useTranslation } from '@/i18n/useLanguage';
 import { currency, displayDate, labelize, nextDay } from '@/utils/format';
@@ -327,7 +328,10 @@ export function BookingList() {
                   <tbody>
                     {list.data.items.map((entry) => (
                       <tr className="record-row" key={entry.id}>
-                        <td className="font-semibold">{entry.reference}</td>
+                        <td className="font-semibold">
+                          {entry.reference}
+                          {entry.sync && <SyncTag state={entry.sync} />}
+                        </td>
                         <td>{entry.customer_name}</td>
                         <td>{labelize(entry.kind)}</td>
                         <td>{displayDate(entry.starts_local)}</td>

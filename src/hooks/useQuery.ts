@@ -7,6 +7,13 @@ export function useQuery<T>(path: string | null) {
   const [revision, setRevision] = useState(0);
   const reload = useCallback(() => setRevision((value) => value + 1), []);
   const key = `${path}:${revision}`;
+  // After a sync or a local change, reload without clearing what is shown.
+  const [refresh, setRefresh] = useState(0);
+  useEffect(() => {
+    const changed = () => setRefresh((value) => value + 1);
+    window.addEventListener('src:changed', changed);
+    return () => window.removeEventListener('src:changed', changed);
+  }, []);
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
@@ -28,7 +35,7 @@ export function useQuery<T>(path: string | null) {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [path, key]);
+  }, [path, key, refresh]);
   const current = result?.key === key ? result : undefined;
   return {
     data: current?.data,

@@ -85,6 +85,7 @@ export function CustomerPicker({
             <option key={entry.id} value={entry.id}>
               {entry.name}
               {entry.mobile ? ' · ' + entry.mobile : ''}
+              {entry.sync ? ' · ' + t('Pending sync') : ''}
             </option>
           ))}
         </select>
@@ -128,7 +129,11 @@ function AddCustomer({
     const input = Object.fromEntries(new FormData(event.currentTarget));
     try {
       const customer = await save<Customer>('/customers', input);
-      toast.success(t('Customer created'));
+      toast.success(
+        customer.sync
+          ? t('Saved on this device. It will sync when the server is reached.')
+          : t('Customer created'),
+      );
       onSaved(customer);
     } catch (cause) {
       setError(errorMessage(cause));

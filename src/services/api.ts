@@ -2,6 +2,11 @@ import axios from 'axios';
 import { demoMode } from './demoMode';
 import { demoRequest } from './demoApi';
 import { env } from '@/config/env';
+import { markOffline, markOnline, watchConnection } from './offline/connection';
+import { readCache, writeCache } from './offline/db';
+import { forgetAccount } from './offline/session';
+import { fromSnapshot, localOnly, overlay } from './offline/overlay';
+import { queueable, saveChange } from './offline/write';
 
 export const api = axios.create({
   baseURL: env.data?.VITE_API_BASE_URL,
@@ -11,12 +16,27 @@ export const api = axios.create({
   headers: { Accept: 'application/json' },
 });
 
+if (!demoMode && env.data) watchConnection(env.data.VITE_API_BASE_URL);
+
+export class OfflineError extends Error {}
+
+/** True when the request got no answer from the application. */
+export function isUnreachable(error: unknown) {
+  if (error instanceof OfflineError) return true;
+  return (
+    axios.isAxiosError(error) &&
+    error.code !== 'ERR_CANCELED' &&
+    (!error.response || [502, 503, 504].includes(error.response.status))
+  );
+}
+
 api.interceptors.response.use(undefined, (error: unknown) => {
   if (
     axios.isAxiosError(error) &&
     error.response?.status === 401 &&
     !error.config?.url?.startsWith('/auth/')
   ) {
+    void forgetAccount();
     window.dispatchEvent(new Event('stayvenue:session-expired'));
   }
   return Promise.reject(error);
@@ -24,9 +44,39 @@ api.interceptors.response.use(undefined, (error: unknown) => {
 
 type Envelope<T> = { success: true; data: T };
 
+// Records that may be shown from this device. Reports are left out: an old
+// answer there would mislead. Availability comes from the snapshot instead.
+const saved =
+  /^\/(settings|dashboard|bookings|customers|rooms|event-halls|services|invoices|offline)([/?]|$)/;
+const fromDevice = /^\/(settings|availability|bookings|customers)([/?]|$)/;
+
 export async function get<T>(path: string, signal?: AbortSignal) {
   if (demoMode) return (await demoRequest('get', path)) as T;
-  return (await api.get<Envelope<T>>(path, { signal })).data.data;
+  const fallback = async (cause: unknown) => {
+    const entry = saved.test(path) ? await readCache(path) : undefined;
+    const data = await overlay(
+      path,
+      entry?.data ??
+        (fromDevice.test(path) ? await fromSnapshot(path) : undefined),
+    );
+    markOffline(entry?.savedAt);
+    if (data !== undefined) return data as T;
+    throw cause;
+  };
+  // A record not yet synced exists only here.
+  if (/^\/(bookings|customers)\//.test(path) && (await localOnly(path)))
+    return (await overlay(path, undefined)) as T;
+  if (!navigator.onLine)
+    return fallback(new OfflineError('This is not saved for offline use.'));
+  try {
+    const { data } = (await api.get<Envelope<T>>(path, { signal })).data;
+    markOnline();
+    if (saved.test(path)) await writeCache(path, data);
+    return (await overlay(path, data)) as T;
+  } catch (error) {
+    if (isUnreachable(error)) return fallback(error);
+    throw error;
+  }
 }
 export async function save<T>(
   path: string,
@@ -34,7 +84,36 @@ export async function save<T>(
   method: 'post' | 'put' | 'patch' = 'post',
 ) {
   if (demoMode) return (await demoRequest(method, path, data)) as T;
-  return (await api[method]<Envelope<T>>(path, data)).data.data;
+  const change = queueable(method, path, data);
+  if (change)
+    return saveChange<T>(
+      change,
+      async (next, key) => {
+        const response = await api[next.method]<Envelope<T>>(
+          next.path,
+          next.body,
+          { headers: { 'Idempotency-Key': key } },
+        );
+        markOnline();
+        return response.data.data;
+      },
+      (error) =>
+        isUnreachable(error)
+          ? 'offline'
+          : axios.isAxiosError(error) && error.response?.status === 401
+            ? 'signed-out'
+            : undefined,
+    );
+  if (!navigator.onLine)
+    throw new OfflineError('You are offline. This cannot be saved yet.');
+  try {
+    const result = (await api[method]<Envelope<T>>(path, data)).data.data;
+    markOnline();
+    return result;
+  } catch (error) {
+    if (isUnreachable(error)) markOffline();
+    throw error;
+  }
 }
 
 export function errorMessage(error: unknown) {
@@ -43,7 +122,7 @@ export function errorMessage(error: unknown) {
       error.response?.data?.error?.message ??
       (error.response
         ? 'The request could not be completed.'
-        : 'The API could not be reached. Check that the backend is running.')
+        : 'The server could not be reached. Check whether your change was saved before trying again.')
     );
   }
   return error instanceof Error ? error.message : 'Something went wrong.';

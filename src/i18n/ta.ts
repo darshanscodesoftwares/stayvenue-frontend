@@ -667,4 +667,42 @@ export const tamil: Readonly<Record<string, string>> = {
   event: 'நிகழ்வு',
   session: 'அமர்வு',
   lodging: 'தங்குமிடம்',
+  Offline: 'இணைப்பில்லை',
+  'Saved {0}': 'சேமித்தது {0}',
+  'Showing data saved {0}': '{0} அன்று சேமித்த தரவு காட்டப்படுகிறது',
+  'This is not saved for offline use.':
+    'இது இணைப்பின்றி பயன்படுத்த சேமிக்கப்படவில்லை.',
+  'You are offline. This cannot be saved yet.':
+    'நீங்கள் இணைப்பில் இல்லை. இதை இப்போது சேமிக்க முடியாது.',
+  'The server could not be reached. Check whether your change was saved before trying again.':
+    'சேவையகத்தை அணுக முடியவில்லை. மீண்டும் முயற்சிக்கும் முன் உங்கள் மாற்றம் சேமிக்கப்பட்டதா எனச் சரிபார்க்கவும்.',
+  'Saved on this device. It will sync when the server is reached.':
+    'இந்தச் சாதனத்தில் சேமிக்கப்பட்டது. சேவையகம் கிடைத்ததும் ஒத்திசைக்கப்படும்.',
+  'Pending sync': 'ஒத்திசைவு நிலுவையில்',
+  'Needs attention': 'கவனம் தேவை',
+  'This device still has to send this booking. The room is not guaranteed until it syncs, and the totals are estimates.':
+    'இந்த முன்பதிவு இன்னும் அனுப்பப்படவில்லை. ஒத்திசைக்கும் வரை அறை உறுதியில்லை; தொகைகள் மதிப்பீடுகள்.',
+  'The server did not accept the change. Open the sync list in the header to fix or discard it.':
+    'சேவையகம் மாற்றத்தை ஏற்கவில்லை. சரிசெய்ய அல்லது நீக்க மேலே உள்ள ஒத்திசைவுப் பட்டியலைத் திறக்கவும்.',
+  '{0} unsynced changes stay on this device and sync when you sign in again. Sign out?':
+    'ஒத்திசைக்காத {0} மாற்றங்கள் இந்தச் சாதனத்தில் இருக்கும்; மீண்டும் உள்நுழையும்போது ஒத்திசைக்கப்படும். வெளியேறவா?',
+  '{0} need attention': '{0} கவனம் தேவை',
+  '{0} pending sync': '{0} நிலுவையில்',
+  Synced: 'ஒத்திசைந்தது',
+  'Discard this change? It exists only on this device and is lost.':
+    'இந்த மாற்றத்தை நீக்கவா? இது இந்தச் சாதனத்தில் மட்டுமே உள்ளது.',
+  'Changes on this device': 'இந்தச் சாதனத்தில் உள்ள மாற்றங்கள்',
+  'Sync now': 'இப்போது ஒத்திசை',
+  'Everything is synced.': 'அனைத்தும் ஒத்திசைக்கப்பட்டது.',
+  Fix: 'சரிசெய்',
+  Discard: 'நீக்கு',
+  '{0} changes by another user are waiting for their sign-in.':
+    'மற்றொரு பயனரின் {0} மாற்றங்கள் அவர் உள்நுழையக் காத்திருக்கின்றன.',
+  'This device has no saved data yet. Connect to the internet once first.':
+    'இந்தச் சாதனத்தில் இன்னும் தரவு சேமிக்கப்படவில்லை. முதலில் ஒருமுறை இணையத்துடன் இணைக்கவும்.',
+  'Too many guests for this venue.': 'இந்த அரங்கிற்கு விருந்தினர்கள் அதிகம்.',
+  'Too many guests for the selected rooms.':
+    'தேர்ந்த அறைகளுக்கு விருந்தினர்கள் அதிகம்.',
+  'Someone else changed this booking. Open the latest version and make your change again.':
+    'வேறொருவர் இந்த முன்பதிவை மாற்றியுள்ளார். புதிய பதிப்பைத் திறந்து மீண்டும் மாற்றவும்.',
 };
