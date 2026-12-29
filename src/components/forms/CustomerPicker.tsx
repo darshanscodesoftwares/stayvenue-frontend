@@ -8,11 +8,35 @@ import { useQuery } from '@/hooks/useQuery';
 import { errorMessage, query, save } from '@/services/api';
 import { clearDraft } from '@/services/formDrafts';
 import { sampleCustomer, sampleReference } from '@/utils/sampleData';
-import type { Customer, Page } from '@/types/workspace';
+import type { Customer, CustomerKind, Page } from '@/types/workspace';
 
 type CustomerDraft = Pick<Customer, 'name' | 'email'>;
 
+const wording = {
+  customer: {
+    label: 'Customer',
+    search: 'Search customers',
+    find: 'Find a customer',
+    add: 'Add customer',
+    loading: 'Loading customers…',
+    select: 'Select customer',
+    created: 'Customer created',
+    draftKey: 'add-customer',
+  },
+  tenant: {
+    label: 'Tenant',
+    search: 'Search tenants',
+    find: 'Find a tenant',
+    add: 'Add tenant',
+    loading: 'Loading tenants…',
+    select: 'Select tenant',
+    created: 'Tenant created',
+    draftKey: 'add-tenant',
+  },
+};
+
 export function CustomerPicker({
+  kind = 'customer',
   value,
   onChange,
   disabled = false,
@@ -20,6 +44,7 @@ export function CustomerPicker({
   draft,
   onDismissDraft,
 }: {
+  kind?: CustomerKind;
   value: string;
   onChange: (customer: Customer) => void;
   disabled?: boolean;
@@ -28,11 +53,12 @@ export function CustomerPicker({
   onDismissDraft?: () => void;
 }) {
   const t = useTranslation();
+  const words = wording[kind];
   const [search, setSearch] = useState('');
   const [adding, setAdding] = useState(false);
   const [latest, setLatest] = useState<Customer>();
   const options = useQuery<Page<Customer>>(
-    query('/customers', { q: search, limit: 50 }),
+    query('/customers', { kind, q: search, limit: 50 }),
   );
   const customers = [...(options.data?.items ?? [])];
   const current = (latest?.id === value ? latest : undefined) ?? selected;
@@ -51,8 +77,8 @@ export function CustomerPicker({
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              aria-label={t('Search customers')}
-              placeholder={t('Find a customer')}
+              aria-label={t(words.search)}
+              placeholder={t(words.find)}
             />
           </label>
           <button
@@ -60,11 +86,11 @@ export function CustomerPicker({
             type="button"
             onClick={() => setAdding(true)}
           >
-            <Plus size={16} /> {t('Add customer')}
+            <Plus size={16} /> {t(words.add)}
           </button>
         </div>
       )}
-      <Field label={t('Customer')}>
+      <Field label={t(words.label)}>
         <select
           required
           value={value}
@@ -80,7 +106,7 @@ export function CustomerPicker({
           }}
         >
           <option value="">
-            {options.loading ? t('Loading customers…') : t('Select customer')}
+            {options.loading ? t(words.loading) : t(words.select)}
           </option>
           {customers.map((entry) => (
             <option key={entry.id} value={entry.id}>
@@ -96,6 +122,7 @@ export function CustomerPicker({
       )}
       {(adding || draft) && (
         <AddCustomer
+          kind={kind}
           draft={draft}
           onClose={closeCustomerForm}
           onSaved={(customer) => {
@@ -111,15 +138,18 @@ export function CustomerPicker({
 }
 
 function AddCustomer({
+  kind,
   draft,
   onClose,
   onSaved,
 }: {
+  kind: CustomerKind;
   draft?: CustomerDraft;
   onClose: () => void;
   onSaved: (customer: Customer) => void;
 }) {
   const t = useTranslation();
+  const words = wording[kind];
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -127,14 +157,17 @@ function AddCustomer({
     event.stopPropagation();
     setPending(true);
     setError('');
-    const input = Object.fromEntries(new FormData(event.currentTarget));
+    const input = {
+      ...Object.fromEntries(new FormData(event.currentTarget)),
+      kind,
+    };
     try {
       const customer = await save<Customer>('/customers', input);
-      clearDraft('add-customer');
+      clearDraft(words.draftKey);
       toast.success(
         customer.sync
           ? t('Saved on this device. It will sync when the server is reached.')
-          : t('Customer created'),
+          : t(words.created),
       );
       onSaved(customer);
     } catch (cause) {
@@ -145,8 +178,8 @@ function AddCustomer({
   }
   return (
     <Dialog
-      title={t('Add customer')}
-      draftKey={draft ? undefined : 'add-customer'}
+      title={t(words.add)}
+      draftKey={draft ? undefined : words.draftKey}
       onClose={onClose}
       onSubmit={submit}
       pending={pending}
@@ -162,7 +195,9 @@ function AddCustomer({
       })}
     >
       <div className="input-grid">
-        <Field label={t('Full name')}>
+        <Field
+          label={t(kind === 'tenant' ? 'Tenant or business name' : 'Full name')}
+        >
           <input
             name="name"
             required
@@ -176,7 +211,11 @@ function AddCustomer({
         <Field label={t('Email (optional)')}>
           <input name="email" type="email" defaultValue={draft?.email} />
         </Field>
-        <Field label={t('GSTIN (for business customers)')}>
+        <Field
+          label={t(
+            kind === 'tenant' ? 'GSTIN' : 'GSTIN (for business customers)',
+          )}
+        >
           <input
             name="gstin"
             maxLength={15}

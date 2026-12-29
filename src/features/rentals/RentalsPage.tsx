@@ -427,6 +427,7 @@ function LeaseDialog({
       clearDisabled={!changed}
     >
       <CustomerPicker
+        kind="tenant"
         value={tenant?.id ?? ''}
         selected={tenant}
         onChange={(customer) => change({ tenant: customer })}

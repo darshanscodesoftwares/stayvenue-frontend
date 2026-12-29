@@ -36,7 +36,10 @@ export type Customer = {
   email: string;
   address: string;
   gstin?: string;
+  kind?: CustomerKind;
 };
+/** Booking customers and shop tenants are listed separately. */
+export type CustomerKind = 'customer' | 'tenant';
 export type Resource = {
   id: string;
   label: string;

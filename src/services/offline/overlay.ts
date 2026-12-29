@@ -205,9 +205,14 @@ export async function overlay(path: string, data: unknown): Promise<unknown> {
   if (parts[0] === 'customers') {
     const customers = latestCustomers(entries);
     if (parts.length === 1) {
+      const kind = url.searchParams.get('kind');
       const local = [...customers.values()]
         .map(tagged)
-        .filter((c) => matches(q, c.name, c.mobile, c.email))
+        .filter(
+          (c) =>
+            (!kind || (c.kind ?? 'customer') === kind) &&
+            matches(q, c.name, c.mobile, c.email),
+        )
         .reverse();
       const page = (data ?? (local.length ? pageOf([]) : undefined)) as
         Page<Customer> | undefined;

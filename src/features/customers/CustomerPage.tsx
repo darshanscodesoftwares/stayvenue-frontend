@@ -33,20 +33,21 @@ export function CustomerPage() {
       />
     );
   const { customer, bookings, invoices, payments, balances } = result.data;
+  const tenant = customer.kind === 'tenant';
   return (
     <>
       <PageTitle
         title={customer.name}
-        back="/bookings"
+        back={tenant ? '/customers/tenants' : '/customers'}
         actions={
-          <>
+          !tenant && (
             <Link
               className="button primary"
               to={`/bookings/new?customer=${customer.id}`}
             >
               {t('New booking')}
             </Link>
-          </>
+          )
         }
       />
       <div className="details-grid">
@@ -94,53 +95,55 @@ export function CustomerPage() {
           </div>
         </article>
       </div>
-      <section className="panel history-group">
-        <div className="panel-heading">
-          <h2>{t('Bookings')}</h2>
-        </div>
-        {bookings.length ? (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>{t('Booking')}</th>
-                  <th>{t('Type')}</th>
-                  <th>{t('Status')}</th>
-                  <th>{t('Total')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {bookings.map((entry) => (
-                  <tr key={entry.id}>
-                    <td>
-                      <Link
-                        className="record-link"
-                        to={'/bookings/' + entry.id}
-                      >
-                        {entry.reference}
-                      </Link>
-                    </td>
-                    <td>{labelize(entry.kind)}</td>
-                    <td>
-                      <Badge
-                        value={entry.status}
-                        label={bookingStatusLabel(
-                          entry.status,
-                          entry.kind,
-                          entry.cancellation,
-                        )}
-                      />
-                    </td>
-                    <td>{currency(entry.total, entry.currency)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {(!tenant || bookings.length > 0) && (
+        <section className="panel history-group">
+          <div className="panel-heading">
+            <h2>{t('Bookings')}</h2>
           </div>
-        ) : (
-          <Empty title={t('No bookings for this customer')} />
-        )}
-      </section>
+          {bookings.length ? (
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{t('Booking')}</th>
+                    <th>{t('Type')}</th>
+                    <th>{t('Status')}</th>
+                    <th>{t('Total')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {bookings.map((entry) => (
+                    <tr key={entry.id}>
+                      <td>
+                        <Link
+                          className="record-link"
+                          to={'/bookings/' + entry.id}
+                        >
+                          {entry.reference}
+                        </Link>
+                      </td>
+                      <td>{labelize(entry.kind)}</td>
+                      <td>
+                        <Badge
+                          value={entry.status}
+                          label={bookingStatusLabel(
+                            entry.status,
+                            entry.kind,
+                            entry.cancellation,
+                          )}
+                        />
+                      </td>
+                      <td>{currency(entry.total, entry.currency)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <Empty title={t('No bookings for this customer')} />
+          )}
+        </section>
+      )}
       <section className="panel history-group">
         <div className="panel-heading">
           <h2>{t('Invoices')}</h2>

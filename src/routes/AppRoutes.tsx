@@ -182,7 +182,14 @@ export function AppRoutes({ appName }: { appName: string }) {
           element={<CatalogPage entity="event-halls" />}
         />
         <Route path="services" element={<CatalogPage entity="services" />} />
-        <Route path="customers" element={<CatalogPage entity="customers" />} />
+        <Route
+          path="customers"
+          element={<CatalogPage key="customers" entity="customers" />}
+        />
+        <Route
+          path="customers/tenants"
+          element={<CatalogPage key="tenants" entity="tenants" />}
+        />
         <Route path="customers/:id" element={<CustomerPage />} />
         <Route path="invoices" element={<InvoiceList />} />
         <Route path="invoices/new" element={<InvoiceEditor />} />

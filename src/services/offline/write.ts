@@ -170,6 +170,7 @@ async function preview(
       email: value('email'),
       address: value('address'),
       gstin: value('gstin'),
+      kind: body.kind === 'tenant' ? 'tenant' : 'customer',
     };
   }
   const prior = applyQueued(

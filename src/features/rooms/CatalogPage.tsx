@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, NavLink, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Badge,
@@ -28,6 +28,7 @@ import { useAppSelector } from '@/hooks/store';
 import { useQuery } from '@/hooks/useQuery';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { errorMessage, query, save } from '@/services/api';
+import { demoMode } from '@/services/demoMode';
 import type { Page, RecordData } from '@/types/workspace';
 
 type FieldSpec = {
@@ -75,6 +76,7 @@ const status: FieldSpec = {
 const methods = ['cash', 'upi', 'card', 'bank_transfer'];
 const columns = {
   customers: ['name', 'mobile', 'email', 'address'],
+  tenants: ['name', 'mobile', 'gstin', 'address'],
   rooms: [
     'number',
     'category_name',
@@ -109,7 +111,33 @@ const columns = {
     'reference',
   ],
 };
+// Only shown when editing, to move someone added to the wrong list.
+const customerKind: FieldSpec = {
+  key: 'kind',
+  label: 'List under',
+  type: 'select',
+  options: ['customer', 'tenant'],
+};
 const configurations = {
+  tenants: {
+    title: 'Tenants',
+    singular: 'tenant',
+    description:
+      'Manage the people and businesses renting shops, and view their bills and payments.',
+    fields: [
+      { key: 'name', label: 'Tenant or business name', required: true },
+      { key: 'mobile', label: 'Mobile number', maxLength: 35 },
+      { key: 'email', label: 'Email (optional)', type: 'email' },
+      {
+        key: 'gstin',
+        label: 'GSTIN',
+        placeholder: 'e.g. 33ABCDE1234F1Z5',
+        maxLength: 15,
+      },
+      { key: 'address', label: 'Address', type: 'textarea', wide: true },
+      { key: 'notes', label: 'Notes', type: 'textarea', wide: true },
+    ],
+  },
   customers: {
     title: 'Customers',
     singular: 'customer',
@@ -273,6 +301,7 @@ const configurations = {
 
 type Entity = keyof typeof columns;
 const titles: Record<string, string> = {
+  gstin: 'GSTIN',
   number: 'Room',
   category_name: 'Room type',
   default_price: 'Default rate',
@@ -297,6 +326,10 @@ function cell(value: unknown, key: string, currencyCode: string) {
   return String(value || '—');
 }
 
+/** Tenants are customers of another kind, kept in the same place. */
+const endpoint = (entity: Entity) =>
+  entity === 'tenants' ? 'customers' : entity;
+
 export function CatalogPage({
   entity,
   simpleSetup = false,
@@ -309,6 +342,7 @@ export function CatalogPage({
     (column) => !simpleSetup || column !== 'pricing_type',
   );
   const config = configurations[entity];
+  const people = entity === 'customers' || entity === 'tenants';
   const columnTitle = (key: string) => {
     const title = (entity === 'shops' && shopTitles[key]) || titles[key];
     return title ? t(title) : labelize(key);
@@ -324,9 +358,14 @@ export function CatalogPage({
   const [editor, setEditor] = useState<RecordData | 'create' | null>(() =>
     params.get('create') === '1' ? 'create' : null,
   );
-  const canCreate = admin || entity === 'customers' || entity === 'expenses';
+  const canCreate = admin || people || entity === 'expenses';
   const canEdit = canCreate || entity === 'rooms';
-  const data = useQuery<Page<RecordData>>(query('/' + entity, filters));
+  const data = useQuery<Page<RecordData>>(
+    query(
+      '/' + endpoint(entity),
+      people ? { kind: config.singular, ...filters } : filters,
+    ),
+  );
   const report = useQuery<{ totals: { expenses: number } }>(
     entity === 'expenses' && settings
       ? query('/reports', {
@@ -412,6 +451,14 @@ export function CatalogPage({
       )}
       <section className="panel">
         <div className="toolbar">
+          {people && !demoMode && (
+            <nav className="segmented" aria-label={t('Customers or tenants')}>
+              <NavLink to="/customers" end>
+                {t('Customers')}
+              </NavLink>
+              <NavLink to="/customers/tenants">{t('Tenants')}</NavLink>
+            </nav>
+          )}
           <label className="search-field">
             <Search size={17} />
             <input
@@ -464,7 +511,7 @@ export function CatalogPage({
                   <tr key={record.id}>
                     {visibleColumns.map((key, index) => (
                       <td key={key}>
-                        {index === 0 && entity === 'customers' ? (
+                        {index === 0 && people ? (
                           <Link
                             className="record-link"
                             to={'/customers/' + record.id}
@@ -575,7 +622,12 @@ function CatalogEditor({
 }) {
   const t = useTranslation();
   const config = configurations[entity];
-  const specs: FieldSpec[] = staffRoom ? [status] : config.fields;
+  const people = entity === 'customers' || entity === 'tenants';
+  const specs: FieldSpec[] = staffRoom
+    ? [status]
+    : people && record && !demoMode
+      ? [...config.fields, customerKind]
+      : config.fields;
   const userId = useAppSelector((state) => state.session.account?.id);
   const draftKey = record ? null : `${userId}:${entity}`;
   const [blank] = useState<Values>(() =>
@@ -629,6 +681,15 @@ function CatalogEditor({
         mobile: '0000000101',
         address: '100 Example Road',
         notes: 'Sample customer for testing.',
+      },
+      tenants: {
+        name: record ? String(values.name) : `Sample Tenant ${reference}`,
+        email: record
+          ? String(values.email)
+          : `${reference.toLowerCase()}@example.test`,
+        mobile: '0000000102',
+        address: '100 Example Road',
+        notes: 'Sample tenant for testing.',
       },
       rooms: {
         number: record ? String(values.number) : reference,
@@ -686,9 +747,11 @@ function CatalogEditor({
     setError('');
     try {
       await save(
-        '/' + entity + (record ? '/' + record.id : ''),
-        entity === 'customers' && record
-          ? { ...values, identity_reference: record.identity_reference ?? '' }
+        '/' + endpoint(entity) + (record ? '/' + record.id : ''),
+        people
+          ? record
+            ? { ...values, identity_reference: record.identity_reference ?? '' }
+            : { ...values, kind: config.singular }
           : values,
         record ? 'put' : 'post',
       );
