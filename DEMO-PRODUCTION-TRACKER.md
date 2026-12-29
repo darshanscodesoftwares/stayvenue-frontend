@@ -85,3 +85,5 @@ Demo mode is selected with `VITE_DEMO_MODE=true`. IndexedDB stores each browserâ
 - Migration 011 stores the rate on each booking and invoice, so a later rate change does not alter existing ones. An invoice made from a booking keeps the booking's rate. A draft invoice rewritten by a cancellation adds no further GST.
 - Before migration 010, verified SQL room thresholds, mixed room/hall totals, package allocation, new booking and invoice API totals, and PDF generation locally. The local GST verification booking was cancelled after testing.
 - GST work remains local pending review and deployment of migration 009.
+
+- Free cancellation and Cancelled by SRC fees are editable too. Both default to 0%.

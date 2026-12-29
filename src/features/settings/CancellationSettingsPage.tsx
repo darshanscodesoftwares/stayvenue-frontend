@@ -14,8 +14,8 @@ type CancellationRule = {
   scenario: string;
   timing: string;
   hours?: keyof CancellationPolicy;
-  fee?: keyof CancellationPolicy;
-  basis?: string;
+  fee: keyof CancellationPolicy;
+  basis: string;
 };
 
 const scenarios: CancellationRule[] = [
@@ -23,6 +23,8 @@ const scenarios: CancellationRule[] = [
     scenario: 'Free cancellation',
     timing: 'After booking, before arrival',
     hours: 'graceHours',
+    fee: 'graceFee',
+    basis: 'Of the booking charge',
   },
   {
     scenario: 'Standard cancellation',
@@ -50,7 +52,12 @@ const scenarios: CancellationRule[] = [
     fee: 'noShowFee',
     basis: 'Of the booking charge',
   },
-  { scenario: 'Cancelled by SRC', timing: 'Any time' },
+  {
+    scenario: 'Cancelled by SRC',
+    timing: 'Any time',
+    fee: 'propertyFee',
+    basis: 'Of the booking charge',
+  },
 ];
 
 export function CancellationSettingsPage() {
@@ -166,18 +173,12 @@ function CancellationForm({
                       <span>{t(timing)}</span>
                     </td>
                     <td>
-                      {fee ? (
-                        numberInput(
-                          fee,
-                          t(scenario) + ' · ' + t('Fee (%)'),
-                          '%',
-                        )
-                      ) : (
-                        <strong>0%</strong>
+                      {numberInput(
+                        fee,
+                        t(scenario) + ' · ' + t('Fee (%)'),
+                        '%',
                       )}
-                      {basis && (
-                        <small className="block text-muted">{t(basis)}</small>
-                      )}
+                      <small className="block text-muted">{t(basis)}</small>
                     </td>
                   </tr>
                 ))}
