@@ -5,7 +5,7 @@ import {
   Pencil,
   Plus,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import toast from 'react-hot-toast';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -291,6 +291,18 @@ export function RentalsPage() {
   );
 }
 
+type LeaseForm = {
+  tenant?: Customer;
+  monthly_rent: string;
+  monthly_maintenance: string;
+  security_deposit: string;
+  starts_on: string;
+  ends_on: string;
+};
+// What was typed for a new tenant, kept per person and shop until it is saved
+// or cleared. In memory only, like the "New ..." forms in Setup.
+const drafts = new Map<string, LeaseForm>();
+
 function LeaseDialog({
   rental,
   firstDay,
@@ -306,23 +318,55 @@ function LeaseDialog({
 }) {
   const t = useTranslation();
   const existing = Boolean(rental.lease_id);
-  const [tenant, setTenant] = useState<Customer | undefined>(
+  const userId = useAppSelector((state) => state.session.account?.id);
+  const draftKey = existing ? null : `${userId}:${rental.shop_id}`;
+  const [blank] = useState<LeaseForm>(() =>
     existing
       ? {
-          id: rental.customer_id,
-          name: rental.tenant,
-          mobile: rental.mobile,
-          email: rental.email,
-          address: rental.address,
-          gstin: rental.gstin,
+          tenant: {
+            id: rental.customer_id,
+            name: rental.tenant,
+            mobile: rental.mobile,
+            email: rental.email,
+            address: rental.address,
+            gstin: rental.gstin,
+          },
+          monthly_rent: rental.monthly_rent,
+          monthly_maintenance: rental.monthly_maintenance,
+          security_deposit: rental.security_deposit,
+          starts_on: rental.starts_on,
+          ends_on: rental.ends_on ?? '',
         }
-      : undefined,
+      : {
+          monthly_rent: Number(rental.default_price)
+            ? rental.default_price
+            : '',
+          monthly_maintenance: '',
+          security_deposit: '',
+          starts_on: firstDay,
+          ends_on: '',
+        },
   );
+  const [form, setForm] = useState<LeaseForm>(
+    () => (draftKey && drafts.get(draftKey)) || blank,
+  );
+  const { tenant, ...values } = form;
+  const change = (changes: Partial<LeaseForm>) =>
+    setForm((current) => ({ ...current, ...changes }));
+  const changed =
+    tenant?.id !== blank.tenant?.id ||
+    Object.entries(values).some(
+      ([key, value]) => value !== blank[key as keyof LeaseForm],
+    );
+  useEffect(() => {
+    if (!draftKey) return;
+    if (changed) drafts.set(draftKey, form);
+    else drafts.delete(draftKey);
+  }, [draftKey, changed, form]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.currentTarget));
     setPending(true);
     setError('');
     try {
@@ -338,6 +382,7 @@ function LeaseDialog({
         },
         existing ? 'put' : 'post',
       );
+      if (draftKey) drafts.delete(draftKey);
       toast.success(t('Rental saved'));
       onSaved();
     } catch (cause) {
@@ -347,9 +392,8 @@ function LeaseDialog({
     }
   }
   const money = (
-    name: string,
+    name: 'monthly_rent' | 'monthly_maintenance' | 'security_deposit',
     label: string,
-    value: string,
     required = false,
   ) => (
     <Field label={t(label) + ' (' + code + ')'}>
@@ -360,7 +404,8 @@ function LeaseDialog({
         min={required ? '.01' : '0'}
         step=".01"
         required={required}
-        defaultValue={value}
+        value={form[name]}
+        onChange={(event) => change({ [name]: event.target.value })}
       />
     </Field>
   );
@@ -371,46 +416,40 @@ function LeaseDialog({
       onSubmit={submit}
       pending={pending}
       error={error}
+      onClear={
+        existing
+          ? undefined
+          : () => {
+              setForm(blank);
+              setError('');
+            }
+      }
+      clearDisabled={!changed}
     >
       <CustomerPicker
         value={tenant?.id ?? ''}
         selected={tenant}
-        onChange={setTenant}
+        onChange={(customer) => change({ tenant: customer })}
       />
       <div className="input-grid">
-        {money(
-          'monthly_rent',
-          'Monthly rent before GST',
-          existing
-            ? rental.monthly_rent
-            : Number(rental.default_price)
-              ? rental.default_price
-              : '',
-          true,
-        )}
-        {money(
-          'monthly_maintenance',
-          'Monthly maintenance before GST',
-          existing ? rental.monthly_maintenance : '',
-        )}
-        {money(
-          'security_deposit',
-          'Security deposit (record only)',
-          existing ? rental.security_deposit : '',
-        )}
+        {money('monthly_rent', 'Monthly rent before GST', true)}
+        {money('monthly_maintenance', 'Monthly maintenance before GST')}
+        {money('security_deposit', 'Security deposit (record only)')}
         <Field label={t('Rental starts')}>
           <input
             name="starts_on"
             type="date"
             required
-            defaultValue={existing ? rental.starts_on : firstDay}
+            value={form.starts_on}
+            onChange={(event) => change({ starts_on: event.target.value })}
           />
         </Field>
         <Field label={t('Rental ends (optional)')}>
           <input
             name="ends_on"
             type="date"
-            defaultValue={rental.ends_on ?? ''}
+            value={form.ends_on}
+            onChange={(event) => change({ ends_on: event.target.value })}
           />
         </Field>
       </div>
