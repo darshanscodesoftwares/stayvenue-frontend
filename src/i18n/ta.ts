@@ -8,6 +8,7 @@ export const tamil: Readonly<Record<string, string>> = {
   Rooms: 'அறைகள்',
   'Shop rentals': 'கடை வாடகைகள்',
   'Shop rental': 'கடை வாடகை',
+  'Clear all': 'அனைத்தையும் அழி',
   'Rental shops': 'வாடகைக் கடைகள்',
   shop: 'கடை',
   Shop: 'கடை',

@@ -186,6 +186,8 @@ export function Dialog({
   wide = false,
   error,
   sample,
+  onClear,
+  clearDisabled = false,
 }: {
   title: string;
   children: ReactNode;
@@ -197,6 +199,8 @@ export function Dialog({
   wide?: boolean;
   error?: string;
   sample?: Record<string, string> | (() => Record<string, string> | void);
+  onClear?: () => void;
+  clearDisabled?: boolean;
 }) {
   const t = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -262,7 +266,16 @@ export function Dialog({
               }}
             />
           )}
-
+          {onClear && (
+            <button
+              type="button"
+              className="button secondary mr-auto"
+              onClick={onClear}
+              disabled={pending || clearDisabled}
+            >
+              {t('Clear all')}
+            </button>
+          )}
           <button
             type="button"
             className="button secondary"

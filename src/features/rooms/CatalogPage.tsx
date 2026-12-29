@@ -10,7 +10,7 @@ import {
   Plus,
   Search,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -549,6 +549,11 @@ const sampleCategoryDefaults = {
   active: true,
 };
 
+type Values = Record<string, string | boolean>;
+// What was typed in a "New ..." form, kept until it is saved or cleared.
+// In memory only, and per person, so customer details are not left behind.
+const drafts = new Map<string, Values>();
+
 function CatalogEditor({
   entity,
   record,
@@ -571,7 +576,9 @@ function CatalogEditor({
   const t = useTranslation();
   const config = configurations[entity];
   const specs: FieldSpec[] = staffRoom ? [status] : config.fields;
-  const [values, setValues] = useState<Record<string, string | boolean>>(() =>
+  const userId = useAppSelector((state) => state.session.account?.id);
+  const draftKey = record ? null : `${userId}:${entity}`;
+  const [blank] = useState<Values>(() =>
     Object.fromEntries(
       specs.map((spec) => {
         const raw = record?.[spec.key];
@@ -596,6 +603,15 @@ function CatalogEditor({
       }),
     ),
   );
+  const [values, setValues] = useState<Values>(
+    () => (draftKey && drafts.get(draftKey)) || blank,
+  );
+  const changed = Object.keys(blank).some((key) => values[key] !== blank[key]);
+  useEffect(() => {
+    if (!draftKey) return;
+    if (changed) drafts.set(draftKey, values);
+    else drafts.delete(draftKey);
+  }, [draftKey, changed, values]);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const change = (key: string, value: string | boolean) => {
@@ -679,6 +695,7 @@ function CatalogEditor({
       toast.success(
         t(record ? '{0} updated' : '{0} created', labelize(config.singular)),
       );
+      if (draftKey) drafts.delete(draftKey);
       onSaved();
     } catch (cause) {
       setError(errorMessage(cause));
@@ -697,6 +714,15 @@ function CatalogEditor({
       onSubmit={submit}
       pending={pending}
       sample={fillSample}
+      onClear={
+        record
+          ? undefined
+          : () => {
+              setValues(blank);
+              setError('');
+            }
+      }
+      clearDisabled={!changed}
       error={error}
     >
       <div className="input-grid">
