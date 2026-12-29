@@ -1,3 +1,4 @@
+import { calculateGst, GST_RATE } from '@/utils/gst';
 import {
   cancellationLocalTime,
   cancellationPolicy,
@@ -267,13 +268,19 @@ function financials(row: Row, payments: Row[], currency: string) {
   if (discount > priced)
     throw new Error('The discount exceeds the amount it applies to.');
   const taxable = priced - discount;
-  const tax = Math.round(taxable * Number(row.tax_rate || 0)) / 100;
+  const gst_breakdown = row.gst_mode
+    ? calculateGst(taxable, row.gst_rate ?? 18)
+    : undefined;
+  const tax = gst_breakdown
+    ? gst_breakdown.reduce((sum, line) => sum + line.cgst + line.sgst, 0)
+    : Math.round(taxable * Number(row.tax_rate || 0)) / 100;
   const total = Math.round((taxable + tax) * 100) / 100;
   const paid = payments
     .filter((p) => p.kind !== 'deposit')
     .reduce((sum, p) => sum + Number(p.net), 0);
   const balance = Math.max(0, Math.round((total - paid) * 100) / 100);
   return {
+    gst_breakdown,
     subtotal,
     priced_subtotal: priced,
     discount,
@@ -885,6 +892,7 @@ export async function demoRequest(
                 package_price: null,
                 discount_value: 0,
                 tax_rate: 0,
+                gst_mode: false,
               });
             }
           }
@@ -898,8 +906,10 @@ export async function demoRequest(
       if (!times.length) throw new Error('Choose at least one room or venue.');
       const kinds = new Set(items.map((i) => i.kind));
       const row = {
+        gst_mode: old?.gst_mode ?? true,
         ...(old ?? {}),
         ...body,
+        gst_rate: old?.gst_rate ?? GST_RATE,
         id: old?.id ?? id(),
         reference:
           old?.reference ??
@@ -964,6 +974,7 @@ export async function demoRequest(
             package_price: null,
             discount_value: 0,
             tax_rate: 0,
+            gst_mode: false,
           });
         }
         state.invoices.push(row);
@@ -984,8 +995,10 @@ export async function demoRequest(
         return materialize(state, old);
       }
       const row = {
+        gst_mode: old?.gst_mode ?? true,
         ...(old ?? {}),
         ...body,
+        gst_rate: old?.gst_rate ?? GST_RATE,
         id: old?.id ?? id(),
         number: null,
         status: 'draft',

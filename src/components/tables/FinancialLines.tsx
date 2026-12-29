@@ -81,7 +81,25 @@ export function FinancialSummary({ data }: { data: Booking | Invoice }) {
           <dd>−{currency(data.discount, code)}</dd>
         </div>
       )}
-      {Number(data.tax_rate) > 0 && (
+      {data.gst_breakdown?.map((row) => (
+        <div key={row.rate}>
+          <dl className="summary-list w-full">
+            <div>
+              <dt>Taxable value (GST {row.rate}%)</dt>
+              <dd>{currency(row.taxable, code)}</dd>
+            </div>
+            <div>
+              <dt>CGST ({row.rate / 2}%)</dt>
+              <dd>{currency(row.cgst, code)}</dd>
+            </div>
+            <div>
+              <dt>SGST ({row.rate / 2}%)</dt>
+              <dd>{currency(row.sgst, code)}</dd>
+            </div>
+          </dl>
+        </div>
+      ))}
+      {!data.gst_breakdown && Number(data.tax_rate) > 0 && (
         <div>
           <dt>{t('Tax ({0}%)', Number(data.tax_rate))}</dt>
           <dd>{currency(data.tax, code)}</dd>

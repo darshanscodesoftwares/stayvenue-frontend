@@ -467,11 +467,9 @@ function BookingForm({
                       />
                     </Field>
                   )}
-                  {Number(taxRate) > 0 && (
-                    <p>
-                      {t('Tax rate')} {Number(taxRate)}%
-                    </p>
-                  )}
+                  <p className="text-muted">
+                    GST is 18% on rooms and hall rental. Prices exclude GST.
+                  </p>
                   {Number(prior?.discount_value) > 0 && (
                     <p>{t('The saved booking discount applies.')}</p>
                   )}
@@ -598,7 +596,11 @@ function BookingLine({
                 onChange={(e) =>
                   update({
                     resource_id: e.target.value,
-                    unit_price: '',
+                    unit_price: String(
+                      options.data?.find(
+                        (resource) => resource.id === e.target.value,
+                      )?.default_price ?? '',
+                    ),
                     quantity: '',
                   })
                 }

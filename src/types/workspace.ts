@@ -68,7 +68,15 @@ export type Payment = {
   target_reference?: string;
   customer_name?: string;
 };
+export type GstRow = {
+  rate: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+};
+
 type Financials = {
+  gst_breakdown?: GstRow[];
   total: string | number;
   subtotal: string | number;
   priced_subtotal: string | number;

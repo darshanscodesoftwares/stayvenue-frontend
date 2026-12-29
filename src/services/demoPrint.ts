@@ -32,7 +32,7 @@ export function printDemoInvoice(
     business.logo,
   )
     ? `<img src="${business.logo}" alt="">`
-    : '';
+    : '<img src="/src-logo.png" alt="SRC">';
   const format = (value: unknown) => escape(currency(value, invoice.currency));
   const totalRow = (caption: string, value: unknown, highlighted = false) =>
     `<tr${highlighted ? ' class="band"' : ''}><th scope="row">${caption}</th><td class="right">${format(value)}</td></tr>`;
@@ -42,7 +42,7 @@ export function printDemoInvoice(
       ? 'Cancelled Invoice'
       : invoice.status === 'draft'
         ? 'Draft Invoice'
-        : Number(invoice.tax_rate) > 0
+        : Number(invoice.tax) > 0
           ? 'Tax Invoice'
           : 'Invoice';
 
@@ -147,7 +147,21 @@ export function printDemoInvoice(
           ${totalRow('Line subtotal', invoice.subtotal)}
           ${invoice.package_price !== null ? totalRow('Agreed package price', invoice.priced_subtotal) : ''}
           ${Number(invoice.discount) ? totalRow('Discount', -Number(invoice.discount)) : ''}
-          ${Number(invoice.tax_rate) ? totalRow('Total Taxable Value', invoice.taxable) + totalRow(`Tax (${Number(invoice.tax_rate)}%)`, invoice.tax) : ''}
+          ${
+            invoice.gst_breakdown
+              ? invoice.gst_breakdown
+                  .map(
+                    (row) =>
+                      totalRow(
+                        'Taxable value (GST ' + row.rate + '%)',
+                        row.taxable,
+                      ) +
+                      totalRow('CGST (' + row.rate / 2 + '%)', row.cgst) +
+                      totalRow('SGST (' + row.rate / 2 + '%)', row.sgst),
+                  )
+                  .join('')
+              : totalRow('Tax', invoice.tax)
+          }
           ${totalRow('Total Invoice Value', invoice.total, true)}
           ${totalRow('Payments received (net)', invoice.paid)}
           ${totalRow(invoice.cancellation ? 'Balance on original invoice' : 'Balance due', invoice.balance)}

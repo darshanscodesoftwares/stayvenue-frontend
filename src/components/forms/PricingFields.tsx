@@ -64,19 +64,9 @@ export function PricingFields({
           }
         />
       </Field>
-      <Field
-        label={t('Tax rate (%)')}
-        hint={t('Use zero for non-tax billing.')}
-      >
-        <input
-          type="number"
-          min="0"
-          max="100"
-          step=".01"
-          value={value.tax_rate}
-          onChange={(e) => onChange({ ...value, tax_rate: e.target.value })}
-        />
-      </Field>
+      <p className="notice field-wide">
+        GST is 18% on rooms and hall rental. Prices exclude GST.
+      </p>
     </div>
   );
 }
