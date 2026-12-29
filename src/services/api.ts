@@ -3,7 +3,7 @@ import { demoMode } from './demoMode';
 import { demoRequest } from './demoApi';
 import { env } from '@/config/env';
 import { markOffline, markOnline, watchConnection } from './offline/connection';
-import { readCache, writeCache } from './offline/db';
+import { deleteCache, readCache, writeCache } from './offline/db';
 import { forgetAccount } from './offline/session';
 import { fromSnapshot, localOnly, overlay } from './offline/overlay';
 import { queueable, saveChange } from './offline/write';
@@ -114,6 +114,21 @@ export async function save<T>(
     if (isUnreachable(error)) markOffline();
     throw error;
   }
+}
+
+/** Deleting needs the server, which knows what still uses the record. */
+export async function remove(path: string) {
+  if (!navigator.onLine)
+    throw new OfflineError('You are offline. Deleting needs the internet.');
+  try {
+    await api.delete(path);
+    markOnline();
+  } catch (error) {
+    if (isUnreachable(error)) markOffline();
+    throw error;
+  }
+  await deleteCache(path);
+  await deleteCache(path + '/history');
 }
 
 export function errorMessage(error: unknown) {

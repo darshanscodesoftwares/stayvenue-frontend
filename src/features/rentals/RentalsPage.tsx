@@ -1,3 +1,4 @@
+import { DeleteButton } from '@/components/common/DeleteButton';
 import {
   ChevronLeft,
   ChevronRight,
@@ -250,14 +251,22 @@ export function RentalsPage() {
                     <td>
                       {admin &&
                         (item.lease_id ? (
-                          <button
-                            type="button"
-                            className="icon-button"
-                            aria-label={t('Edit rental of {0}', item.shop)}
-                            onClick={() => setEditing(item)}
-                          >
-                            <Pencil size={16} />
-                          </button>
+                          <div className="row-actions">
+                            <button
+                              type="button"
+                              className="icon-button"
+                              aria-label={t('Edit rental of {0}', item.shop)}
+                              onClick={() => setEditing(item)}
+                            >
+                              <Pencil size={16} />
+                            </button>
+                            <DeleteButton
+                              path={'/rentals/leases/' + item.lease_id}
+                              name={t('rental of {0}', item.shop)}
+                              note="Its draft bills are deleted too. The shop and the tenant stay."
+                              onDeleted={result.reload}
+                            />
+                          </div>
                         ) : (
                           <button
                             type="button"

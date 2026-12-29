@@ -1,3 +1,4 @@
+import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
 import {
   CancellationBadge,
@@ -393,15 +394,26 @@ export function BookingDetail() {
                   </div>
                 )}
               </dl>
-              {cancellable && (
-                <button
-                  className="button secondary mt-4"
-                  disabled={pending}
-                  onClick={() => setDialog('cancel')}
-                >
-                  {t('Cancel booking')}
-                </button>
-              )}
+              <div className="mini-actions mt-4">
+                {cancellable && (
+                  <button
+                    className="button secondary"
+                    disabled={pending}
+                    onClick={() => setDialog('cancel')}
+                  >
+                    {t('Cancel booking')}
+                  </button>
+                )}
+                {!booking.sync && (
+                  <DeleteButton
+                    path={'/bookings/' + booking.id}
+                    name={booking.reference}
+                    label="Delete booking"
+                    note="Any draft invoice for it is deleted too. To keep a record of it, cancel the booking instead."
+                    onDeleted={() => navigate('/bookings', { replace: true })}
+                  />
+                )}
+              </div>
             </div>
           </section>
         </div>

@@ -1,3 +1,4 @@
+import { DeleteButton } from '@/components/common/DeleteButton';
 import {
   CancellationBadge,
   CancellationTotals,
@@ -9,7 +10,7 @@ import { currency, displayDate, monthLabel } from '@/utils/format';
 import { Download, Pencil, Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { RecordPayment } from '@/components/forms/RecordPayment';
 import {
@@ -36,6 +37,7 @@ export function InvoiceDetail() {
   const t = useTranslation();
   const { id } = useParams();
   const { settings } = useWorkspace();
+  const navigate = useNavigate();
   const admin = useAppSelector(
     (state) => state.session.account?.role === 'admin',
   );
@@ -300,15 +302,25 @@ export function InvoiceDetail() {
                   </div>
                 )}
               </dl>
-              {admin && invoice.status !== 'cancelled' && (
-                <button
-                  className="button secondary mt-4"
-                  disabled={pending}
-                  onClick={() => setDialog('cancel')}
-                >
-                  {t('Cancel invoice')}
-                </button>
-              )}
+              <div className="mini-actions mt-4">
+                {admin && invoice.status !== 'cancelled' && (
+                  <button
+                    className="button secondary"
+                    disabled={pending}
+                    onClick={() => setDialog('cancel')}
+                  >
+                    {t('Cancel invoice')}
+                  </button>
+                )}
+                {!invoice.number && (
+                  <DeleteButton
+                    path={'/invoices/' + invoice.id}
+                    name={t('Draft invoice')}
+                    label="Delete draft"
+                    onDeleted={() => navigate('/invoices', { replace: true })}
+                  />
+                )}
+              </div>
             </div>
           </section>
         </div>

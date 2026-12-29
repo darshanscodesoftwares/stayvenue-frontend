@@ -1,3 +1,4 @@
+import { DeleteButton } from '@/components/common/DeleteButton';
 import { useTranslation } from '@/i18n/useLanguage';
 import { currency, displayDate, labelize } from '@/utils/format';
 import { Search } from 'lucide-react';
@@ -127,17 +128,26 @@ export function InvoiceList() {
                     <td>{currency(invoice.total, invoice.currency)}</td>
                     <td>{currency(invoice.balance, invoice.currency)}</td>
                     <td>
-                      <RecordViewLink
-                        to={'/invoices/' + invoice.id}
-                        label={
-                          invoice.number
-                            ? t('View invoice {0}', invoice.number)
-                            : t(
-                                'View draft invoice for {0}',
-                                invoice.customer_name,
-                              )
-                        }
-                      />
+                      <div className="row-actions">
+                        <RecordViewLink
+                          to={'/invoices/' + invoice.id}
+                          label={
+                            invoice.number
+                              ? t('View invoice {0}', invoice.number)
+                              : t(
+                                  'View draft invoice for {0}',
+                                  invoice.customer_name,
+                                )
+                          }
+                        />
+                        {!invoice.number && (
+                          <DeleteButton
+                            path={'/invoices/' + invoice.id}
+                            name={t('Draft invoice')}
+                            onDeleted={data.reload}
+                          />
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

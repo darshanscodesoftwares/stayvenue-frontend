@@ -1,3 +1,4 @@
+import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
 import { getLocale } from '@/i18n/language';
 import { useTranslation } from '@/i18n/useLanguage';
@@ -350,10 +351,20 @@ export function BookingList() {
                         </td>
                         <td>{currency(entry.balance, entry.currency)}</td>
                         <td>
-                          <RecordViewLink
-                            to={'/bookings/' + entry.id}
-                            label={t('View booking {0}', entry.reference)}
-                          />
+                          <div className="row-actions">
+                            <RecordViewLink
+                              to={'/bookings/' + entry.id}
+                              label={t('View booking {0}', entry.reference)}
+                            />
+                            {!entry.sync && (
+                              <DeleteButton
+                                path={'/bookings/' + entry.id}
+                                name={entry.reference}
+                                note="Any draft invoice for it is deleted too. To keep a record of it, cancel the booking instead."
+                                onDeleted={list.reload}
+                              />
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}

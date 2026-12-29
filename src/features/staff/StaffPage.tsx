@@ -1,3 +1,4 @@
+import { DeleteButton } from '@/components/common/DeleteButton';
 import { useTranslation } from '@/i18n/useLanguage';
 import { sampleReference } from '@/utils/sampleData';
 import { labelize } from '@/utils/format';
@@ -98,6 +99,14 @@ export function StaffPage() {
                       >
                         <Pencil size={16} />
                       </button>
+                      {person.id !== current?.id && (
+                        <DeleteButton
+                          path={'/staff/' + person.id}
+                          name={person.name}
+                          note="They are signed out and can no longer sign in."
+                          onDeleted={data.reload}
+                        />
+                      )}
                     </td>
                   </tr>
                 ))}

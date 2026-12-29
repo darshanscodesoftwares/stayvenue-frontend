@@ -1,3 +1,4 @@
+import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
 import { getLanguage } from '@/i18n/language';
 import { useTranslation } from '@/i18n/useLanguage';
@@ -548,6 +549,24 @@ export function CatalogPage({
                         >
                           <Pencil size={16} />
                         </button>
+                        {!record.sync && (
+                          <DeleteButton
+                            path={`/${endpoint(entity)}/${record.id}`}
+                            name={String(
+                              record.name ??
+                                record.number ??
+                                record.description,
+                            )}
+                            onDeleted={() => {
+                              // Not left on an empty last page.
+                              if (data.data?.items.length === 1)
+                                setFilters({ ...filters, page: 1 });
+                              data.reload();
+                              report.reload();
+                              todayExpenses.reload();
+                            }}
+                          />
+                        )}
                       </td>
                     )}
                   </tr>

@@ -1,3 +1,4 @@
+import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
 import { demoMode } from '@/services/demoMode';
 import { useTranslation } from '@/i18n/useLanguage';
@@ -119,6 +120,18 @@ export function PaymentsTable({
                             <RotateCcw size={16} />
                           </button>
                         )}
+                      {!item.sync && (
+                        <DeleteButton
+                          path={'/payments/' + item.id}
+                          name={item.receipt_number}
+                          note={
+                            Number(item.refunded) > 0
+                              ? 'The refunds recorded on it are deleted too, and the balance goes back up. This only removes the entry; no money moves.'
+                              : 'The balance goes back up. This only removes the entry; no money moves.'
+                          }
+                          onDeleted={afterChange}
+                        />
+                      )}
                     </div>
                   </td>
                 </tr>

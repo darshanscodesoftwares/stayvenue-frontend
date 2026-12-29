@@ -189,6 +189,7 @@ export function Dialog({
   onSubmit,
   submit = 'Save',
   submitDisabled = false,
+  danger = false,
   pending = false,
   wide = false,
   error,
@@ -203,6 +204,7 @@ export function Dialog({
   onSubmit?: FormEventHandler<HTMLFormElement>;
   submit?: string;
   submitDisabled?: boolean;
+  danger?: boolean;
   pending?: boolean;
   wide?: boolean;
   error?: string;
@@ -330,7 +332,7 @@ export function Dialog({
           {onSubmit && (
             <button
               type="submit"
-              className="button primary"
+              className={danger ? 'button danger' : 'button primary'}
               disabled={pending || submitDisabled}
             >
               {pending && <LoaderCircle size={16} className="spinner" />}

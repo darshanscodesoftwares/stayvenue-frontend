@@ -61,6 +61,11 @@ export const writeCache = (path: string, data: unknown) =>
     store.put({ path, data, savedAt: Date.now() } satisfies Cached),
   ).catch(() => undefined);
 
+export const deleteCache = (path: string) =>
+  run('cache', 'readwrite', (store) => store.delete(path)).catch(
+    () => undefined,
+  );
+
 export const clearCache = () =>
   run('cache', 'readwrite', (store) => store.clear()).catch(() => undefined);
 

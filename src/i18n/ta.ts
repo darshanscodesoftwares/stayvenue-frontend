@@ -64,6 +64,52 @@ export const tamil: Readonly<Record<string, string>> = {
     'கடைகளை வாடகைக்கு எடுத்தவர்களை நிர்வகித்து, அவர்களின் பில்கள் மற்றும் கட்டணங்களைப் பார்க்கவும்.',
   'This tenant has a shop rental, so they must stay a tenant.':
     'இவருக்குக் கடை வாடகை உள்ளதால், வாடகைதாரராகவே இருக்க வேண்டும்.',
+  'Delete {0}': '{0} நீக்கு',
+  'Delete {0}?': '{0} நீக்கவா?',
+  '{0} deleted': '{0} நீக்கப்பட்டது',
+  'Yes, delete': 'ஆம், நீக்கு',
+  'Delete booking': 'முன்பதிவை நீக்கு',
+  'Delete draft': 'வரைவை நீக்கு',
+  'rental of {0}': '{0} வாடகை',
+  'Are you sure you want to delete this? It cannot be undone.':
+    'இதை நிச்சயமாக நீக்க வேண்டுமா? இதைத் திரும்பப் பெற முடியாது.',
+  'You are offline. Deleting needs the internet.':
+    'இணைய இணைப்பு இல்லை. நீக்க இணையம் தேவை.',
+  'They are signed out and can no longer sign in.':
+    'அவர்கள் வெளியேற்றப்படுவார்கள்; மீண்டும் உள்நுழைய முடியாது.',
+  'The balance goes back up. This only removes the entry; no money moves.':
+    'நிலுவை மீண்டும் உயரும். பதிவு மட்டுமே நீக்கப்படும்; பணம் எதுவும் மாறாது.',
+  'The refunds recorded on it are deleted too, and the balance goes back up. This only removes the entry; no money moves.':
+    'இதில் பதிவான பணத்திருப்பங்களும் நீக்கப்படும்; நிலுவை மீண்டும் உயரும். பதிவு மட்டுமே நீக்கப்படும்; பணம் எதுவும் மாறாது.',
+  'Any draft invoice for it is deleted too. To keep a record of it, cancel the booking instead.':
+    'இதன் வரைவு விலைப்பட்டியலும் நீக்கப்படும். பதிவை வைத்திருக்க, நீக்காமல் முன்பதிவை ரத்து செய்யவும்.',
+  'Its draft bills are deleted too. The shop and the tenant stay.':
+    'இதன் வரைவு பில்களும் நீக்கப்படும். கடையும் வாடகைதாரரும் அப்படியே இருக்கும்.',
+  'This tenant has a shop rental. Delete the rental first.':
+    'இவருக்குக் கடை வாடகை உள்ளது. முதலில் வாடகையை நீக்கவும்.',
+  'This person has bookings. Delete those bookings first.':
+    'இவருக்கு முன்பதிவுகள் உள்ளன. முதலில் அவற்றை நீக்கவும்.',
+  'This person has invoices, so they cannot be deleted.':
+    'இவருக்கு விலைப்பட்டியல்கள் உள்ளதால் நீக்க முடியாது.',
+  'This shop has a rental, now or in the past. Delete the rental first, or make the shop inactive.':
+    'இந்தக் கடைக்கு இப்போது அல்லது முன்பு வாடகை உள்ளது. முதலில் வாடகையை நீக்கவும் அல்லது கடையைச் செயலற்றதாக்கவும்.',
+  'This booking has payments recorded. Delete those payment records first.':
+    'இந்த முன்பதிவில் கட்டணங்கள் பதிவாகியுள்ளன. முதலில் அவற்றை நீக்கவும்.',
+  'This booking has an issued invoice, so it must be kept. Cancel the booking instead.':
+    'இந்த முன்பதிவுக்கு விலைப்பட்டியல் வழங்கப்பட்டுள்ளதால் நீக்க முடியாது. முன்பதிவை ரத்து செய்யவும்.',
+  'An issued invoice must be kept, because GST invoice numbers cannot have gaps. Cancel it instead.':
+    'GST விலைப்பட்டியல் எண்களில் இடைவெளி இருக்கக் கூடாது என்பதால் வழங்கிய விலைப்பட்டியலை நீக்க முடியாது. அதை ரத்து செய்யவும்.',
+  'This rental has issued bills, so it must be kept. Set an end date instead.':
+    'இந்த வாடகைக்கு பில்கள் வழங்கப்பட்டுள்ளதால் நீக்க முடியாது. முடிவு தேதியை அமைக்கவும்.',
+  'This person has recorded payments, so the account must be kept. Turn off "Account active" instead.':
+    'இவர் கட்டணங்களைப் பதிவு செய்துள்ளதால் கணக்கை நீக்க முடியாது. கணக்கைச் செயலிழக்கச் செய்யவும்.',
+  'You cannot delete your own account.': 'உங்கள் சொந்தக் கணக்கை நீக்க முடியாது.',
+  'This room is used in bookings, so it cannot be deleted. Make it inactive instead.':
+    'இந்த அறை முன்பதிவுகளில் உள்ளதால் நீக்க முடியாது. அதைச் செயலற்றதாக்கவும்.',
+  'This venue is used in bookings, so it cannot be deleted. Make it inactive instead.':
+    'இந்த அரங்கு முன்பதிவுகளில் உள்ளதால் நீக்க முடியாது. அதைச் செயலற்றதாக்கவும்.',
+  'This service is used in bookings, so it cannot be deleted. Make it inactive instead.':
+    'இந்த சேவை முன்பதிவுகளில் உள்ளதால் நீக்க முடியாது. அதைச் செயலற்றதாக்கவும்.',
   'Tenant of {0}': '{0} வாடகைதாரர்',
   'Monthly rent before GST': 'GST முன் மாத வாடகை',
   'Monthly maintenance before GST': 'GST முன் மாத பராமரிப்பு',
