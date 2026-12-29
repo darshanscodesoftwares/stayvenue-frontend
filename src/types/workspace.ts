@@ -35,6 +35,7 @@ export type Customer = {
   mobile: string;
   email: string;
   address: string;
+  gstin?: string;
 };
 export type Resource = {
   id: string;
@@ -53,7 +54,7 @@ export type Service = {
 };
 export type BookingStatus =
   'pending' | 'confirmed' | 'in_progress' | 'completed' | 'cancelled';
-export type Kind = 'lodging' | 'venue' | 'service';
+export type Kind = 'lodging' | 'venue' | 'service' | 'rent';
 export type Payment = {
   id: string;
   request_id?: string;
@@ -104,6 +105,7 @@ export type Item = {
   quantity: string | number;
   unit: string;
   unit_price: string | number;
+  hsn?: string;
   amount: string | number;
   room_id?: string;
   hall_id?: string;
@@ -147,6 +149,7 @@ export type Invoice = Financials & {
   number: string | null;
   booking_id: string | null;
   booking_reference: string | null;
+  rental?: { shop: string; month: string; month_label: string };
   customer_id: string;
   customer_name: string;
   invoice_day: string;

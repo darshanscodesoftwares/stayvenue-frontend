@@ -1,7 +1,7 @@
 import { useTranslation } from '@/i18n/useLanguage';
 import { SampleFillButton } from '@/components/forms/SampleFillButton';
 import { findSampleCustomer, sampleCustomer } from '@/utils/sampleData';
-import { labelize } from '@/utils/format';
+import { labelize, monthLabel } from '@/utils/format';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -35,6 +35,7 @@ type Line = {
   quantity: string;
   unit: string;
   unit_price: string;
+  hsn: string;
 };
 const emptyLine = (): Line => ({
   key: crypto.randomUUID(),
@@ -43,6 +44,7 @@ const emptyLine = (): Line => ({
   quantity: '1',
   unit: 'item',
   unit_price: '',
+  hsn: '',
 });
 export function InvoiceEditor() {
   const t = useTranslation();
@@ -96,6 +98,7 @@ function InvoiceForm({
           quantity: String(item.quantity),
           unit: item.unit,
           unit_price: String(item.unit_price),
+          hsn: item.hsn ?? '',
         }))
       : [emptyLine()],
   );
@@ -181,7 +184,9 @@ function InvoiceForm({
         description={
           prior?.booking_reference
             ? t('Booking {0}', prior.booking_reference)
-            : undefined
+            : prior?.rental
+              ? prior.rental.shop + ' · ' + monthLabel(prior.rental.month)
+              : undefined
         }
       />
       <form className="form-stack" onSubmit={submit}>
@@ -197,7 +202,7 @@ function InvoiceForm({
                     value={customerId}
                     draft={customerDraft}
                     onDismissDraft={() => setCustomerDraft(undefined)}
-                    disabled={Boolean(prior?.booking_id)}
+                    disabled={Boolean(prior?.booking_id || prior?.rental)}
                     selected={
                       customer ??
                       (prior
@@ -263,11 +268,13 @@ function InvoiceForm({
                                   })
                                 }
                               >
-                                {['lodging', 'venue', 'service'].map((kind) => (
-                                  <option value={kind} key={kind}>
-                                    {labelize(kind)}
-                                  </option>
-                                ))}
+                                {['lodging', 'venue', 'service', 'rent'].map(
+                                  (kind) => (
+                                    <option value={kind} key={kind}>
+                                      {labelize(kind)}
+                                    </option>
+                                  ),
+                                )}
                               </select>
                             </Field>
                             <Field label={t('Unit')}>
@@ -282,6 +289,18 @@ function InvoiceForm({
                             </Field>
                           </>
                         )}
+                        <Field label={t('HSN/SAC code (optional)')}>
+                          <input
+                            value={item.hsn}
+                            inputMode="numeric"
+                            pattern="\d{4,8}"
+                            title={t('4 to 8 digits')}
+                            maxLength={8}
+                            onChange={(e) =>
+                              update(item.key, { hsn: e.target.value })
+                            }
+                          />
+                        </Field>
                         <Field label={t('Quantity')}>
                           <input
                             type="number"

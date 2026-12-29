@@ -173,6 +173,13 @@ function AddCustomer({
         <Field label={t('Email (optional)')}>
           <input name="email" type="email" defaultValue={draft?.email} />
         </Field>
+        <Field label={t('GSTIN (for business customers)')}>
+          <input
+            name="gstin"
+            maxLength={15}
+            placeholder={t('e.g. 33ABCDE1234F1Z5')}
+          />
+        </Field>
         <Field label={t('Address')} wide>
           <textarea name="address" maxLength={2000} />
         </Field>

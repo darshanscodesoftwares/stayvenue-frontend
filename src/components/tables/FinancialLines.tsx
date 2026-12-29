@@ -32,6 +32,7 @@ export function FinancialLines({
                 <strong>{line.description}</strong>
                 <small className="block text-muted">
                   {labelize(line.kind)}
+                  {line.hsn && ' · HSN/SAC ' + line.hsn}
                 </small>
               </td>
               {withDates && (
@@ -63,6 +64,10 @@ export function FinancialLines({
 export function FinancialSummary({ data }: { data: Booking | Invoice }) {
   const t = useTranslation();
   const { currency: code } = data;
+  const roundOff =
+    Math.round(
+      (Number(data.total) - Number(data.taxable) - Number(data.tax)) * 100,
+    ) / 100;
   return (
     <dl className="summary-list">
       <div>
@@ -103,6 +108,12 @@ export function FinancialSummary({ data }: { data: Booking | Invoice }) {
         <div>
           <dt>{t('Tax ({0}%)', Number(data.tax_rate))}</dt>
           <dd>{currency(data.tax, code)}</dd>
+        </div>
+      )}
+      {'rental' in data && roundOff !== 0 && (
+        <div>
+          <dt>{t('Round off')}</dt>
+          <dd>{currency(roundOff, code)}</dd>
         </div>
       )}
       <div className="prominent">

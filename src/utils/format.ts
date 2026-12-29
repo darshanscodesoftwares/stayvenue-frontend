@@ -39,3 +39,11 @@ export function nextDay(day: string, offset = 1) {
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);
 }
+/** '2026-12' as "December 2026". */
+export function monthLabel(month: string) {
+  return new Intl.DateTimeFormat(getLocale(), {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(month + '-01T00:00:00Z'));
+}

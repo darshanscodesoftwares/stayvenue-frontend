@@ -10,6 +10,8 @@ const screens = [
   '/customers?page=1',
   '/rooms?page=1',
   '/event-halls?page=1',
+  '/rentals',
+  '/shops?page=1',
   '/offline/snapshot',
 ];
 let lastRun = 0;

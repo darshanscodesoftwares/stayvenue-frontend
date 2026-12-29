@@ -98,6 +98,7 @@ const columns = {
     'default_price',
     'active',
   ],
+  shops: ['number', 'business_type', 'area', 'default_price', 'active'],
   services: ['name', 'description', 'default_price', 'active'],
   expenses: [
     'description',
@@ -118,6 +119,12 @@ const configurations = {
       { key: 'name', label: 'Full name', required: true },
       { key: 'mobile', label: 'Mobile number', maxLength: 35 },
       { key: 'email', label: 'Email (optional)', type: 'email' },
+      {
+        key: 'gstin',
+        label: 'GSTIN (for business customers)',
+        placeholder: 'e.g. 33ABCDE1234F1Z5',
+        maxLength: 15,
+      },
       { key: 'address', label: 'Address', type: 'textarea', wide: true },
       { key: 'notes', label: 'Notes', type: 'textarea', wide: true },
     ],
@@ -202,6 +209,33 @@ const configurations = {
       active,
     ],
   },
+  shops: {
+    title: 'Rental shops',
+    singular: 'shop',
+    description: 'Manage the shops rented out by the month.',
+    fields: [
+      {
+        key: 'number',
+        label: 'Shop number or name',
+        placeholder: 'e.g. Shop 1',
+        required: true,
+      },
+      {
+        key: 'business_type',
+        label: 'Type of business',
+        placeholder: 'e.g. Restaurant, Clothing, Food, Souvenirs',
+      },
+      { key: 'area', label: 'Size', placeholder: 'e.g. 1200 sq ft' },
+      {
+        ...price,
+        label: 'Usual monthly rent',
+        default: '',
+        placeholder: 'e.g. 25000',
+      },
+      { key: 'notes', label: 'Notes', type: 'textarea', wide: true },
+      active,
+    ],
+  },
   services: {
     title: 'Services',
     singular: 'service',
@@ -245,6 +279,12 @@ const titles: Record<string, string> = {
   capacity: 'Capacity',
   expense_day: 'Date',
 };
+const shopTitles: Record<string, string> = {
+  number: 'Shop',
+  business_type: 'Type of business',
+  area: 'Size',
+  default_price: 'Usual monthly rent',
+};
 function cell(value: unknown, key: string, currencyCode: string) {
   if (key === 'active') return <Badge value={value ? 'active' : 'inactive'} />;
   if (key === 'status' || key === 'availability')
@@ -269,6 +309,10 @@ export function CatalogPage({
     (column) => !simpleSetup || column !== 'pricing_type',
   );
   const config = configurations[entity];
+  const columnTitle = (key: string) => {
+    const title = (entity === 'shops' && shopTitles[key]) || titles[key];
+    return title ? t(title) : labelize(key);
+  };
   const listName =
     getLanguage() === 'ta' ? t(config.title) : config.title.toLowerCase();
   const [params, setParams] = useSearchParams();
@@ -410,9 +454,7 @@ export function CatalogPage({
               <thead>
                 <tr>
                   {visibleColumns.map((key) => (
-                    <th key={key}>
-                      {titles[key] ? t(titles[key]) : labelize(key)}
-                    </th>
+                    <th key={key}>{columnTitle(key)}</th>
                   ))}
                   {canEdit && <th>{t('Actions')}</th>}
                 </tr>
@@ -591,6 +633,14 @@ function CatalogEditor({
         default_price: '7500',
         capacity: '40',
         pricing_type: String(values.pricing_type || 'custom'),
+        active: true,
+      },
+      shops: {
+        number: record ? String(values.number) : `Sample Shop ${reference}`,
+        business_type: 'Clothing',
+        area: '600 sq ft',
+        default_price: '25000',
+        notes: 'Sample shop for testing.',
         active: true,
       },
       services: {

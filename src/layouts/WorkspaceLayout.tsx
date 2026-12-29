@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   Settings2,
+  Store,
   UsersRound,
   X,
 } from 'lucide-react';
@@ -50,6 +51,10 @@ type NavItem = {
 const nav: NavItem[] = [
   { label: 'Today', path: '/', icon: LayoutDashboard },
   { label: 'Bookings', path: '/bookings', icon: CalendarDays },
+  // Rentals need the server, which the browser demo does not have.
+  ...(demoMode
+    ? []
+    : [{ label: 'Shop rentals', path: '/rentals', icon: Store }]),
   { label: 'Customers', path: '/customers', icon: UsersRound },
   { label: 'Invoices', path: '/invoices', icon: FileText },
   { label: 'Setup', path: '/setup', icon: Settings2, admin: true },
@@ -58,6 +63,7 @@ const setupLinks = [
   ['Business details', '/setup'],
   ['Rooms', '/setup/rooms'],
   ['Party venues', '/setup/event-halls'],
+  ...(demoMode ? [] : [['Rental shops', '/setup/shops'] as const]),
   ['Cancellation fees', '/setup/cancellation'],
 ] as const;
 export function WorkspaceLayout({ appName }: { appName: string }) {

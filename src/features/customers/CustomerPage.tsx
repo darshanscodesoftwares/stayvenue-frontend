@@ -59,6 +59,7 @@ export function CustomerPage() {
               {[
                 [t('Mobile'), customer.mobile],
                 [t('Email'), customer.email],
+                [t('GSTIN'), customer.gstin],
                 [t('Address'), customer.address],
                 [t('Identity reference'), customer.identity_reference],
                 [t('Notes'), customer.notes],

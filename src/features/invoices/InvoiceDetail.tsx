@@ -5,7 +5,7 @@ import {
 import { demoMode } from '@/services/demoMode';
 import { printDemoInvoice } from '@/services/demoPrint';
 import { useTranslation } from '@/i18n/useLanguage';
-import { currency, displayDate } from '@/utils/format';
+import { currency, displayDate, monthLabel } from '@/utils/format';
 import { Download, Pencil, Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -269,7 +269,7 @@ export function InvoiceDetail() {
                   <dd>{displayDate(invoice.invoice_day)}</dd>
                 </div>
                 <div>
-                  <dt>{t('Booking')}</dt>
+                  <dt>{t(invoice.rental ? 'Shop rental' : 'Booking')}</dt>
                   <dd>
                     {invoice.booking_id ? (
                       <Link
@@ -277,6 +277,14 @@ export function InvoiceDetail() {
                         to={'/bookings/' + invoice.booking_id}
                       >
                         {invoice.booking_reference}
+                      </Link>
+                    ) : invoice.rental ? (
+                      <Link
+                        className="record-link"
+                        to={'/rentals?month=' + invoice.rental.month}
+                      >
+                        {invoice.rental.shop} ·{' '}
+                        {monthLabel(invoice.rental.month)}
                       </Link>
                     ) : (
                       t('Direct invoice')

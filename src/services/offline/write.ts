@@ -169,6 +169,7 @@ async function preview(
       mobile: value('mobile'),
       email: value('email'),
       address: value('address'),
+      gstin: value('gstin'),
     };
   }
   const prior = applyQueued(

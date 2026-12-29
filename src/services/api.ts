@@ -47,7 +47,7 @@ type Envelope<T> = { success: true; data: T };
 // Records that may be shown from this device. Reports are left out: an old
 // answer there would mislead. Availability comes from the snapshot instead.
 const saved =
-  /^\/(settings|dashboard|bookings|customers|rooms|event-halls|services|invoices|offline)([/?]|$)/;
+  /^\/(settings|dashboard|bookings|customers|rooms|event-halls|services|invoices|shops|rentals|offline)([/?]|$)/;
 const fromDevice = /^\/(settings|availability|bookings|customers)([/?]|$)/;
 
 export async function get<T>(path: string, signal?: AbortSignal) {
