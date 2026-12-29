@@ -29,6 +29,7 @@ import { useAppSelector } from '@/hooks/store';
 import { useQuery } from '@/hooks/useQuery';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { api, download, errorMessage, save } from '@/services/api';
+import { clearDraft } from '@/services/formDrafts';
 import type { Invoice } from '@/types/workspace';
 
 export function InvoiceDetail() {
@@ -70,6 +71,7 @@ export function InvoiceDetail() {
         '/invoices/' + invoice.id + (cancel ? '/cancel' : '/issue'),
         input,
       );
+      if (cancel) clearDraft('cancel-invoice:' + invoice.id);
       toast.success(cancel ? t('Invoice cancelled') : t('Invoice issued'));
       close();
       result.reload();
@@ -327,6 +329,9 @@ export function InvoiceDetail() {
       )}
       {(dialog === 'cancel' || dialog === 'issue') && (
         <Dialog
+          draftKey={
+            dialog === 'cancel' ? 'cancel-invoice:' + invoice.id : undefined
+          }
           title={dialog === 'cancel' ? t('Cancel invoice') : t('Issue invoice')}
           onClose={close}
           onSubmit={action}

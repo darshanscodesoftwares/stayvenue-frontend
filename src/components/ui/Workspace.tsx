@@ -11,8 +11,15 @@ import {
   LoaderCircle,
   X,
 } from 'lucide-react';
-import { useEffect, useId, useRef } from 'react';
-import type { FormEventHandler, ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { FormEvent, FormEventHandler, ReactNode } from 'react';
+import {
+  clearDraft,
+  fieldValues,
+  fillFields,
+  readDraft,
+  writeDraft,
+} from '@/services/formDrafts';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 
@@ -188,6 +195,7 @@ export function Dialog({
   sample,
   onClear,
   clearDisabled = false,
+  draftKey,
 }: {
   title: string;
   children: ReactNode;
@@ -201,10 +209,41 @@ export function Dialog({
   sample?: Record<string, string> | (() => Record<string, string> | void);
   onClear?: () => void;
   clearDisabled?: boolean;
+  /** Keeps what is typed in the form's named fields under this key. */
+  draftKey?: string;
 }) {
   const t = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const dialogId = useId();
+  const form = useRef<HTMLFormElement>(null);
+  const initial = useRef<Record<string, string>>(undefined);
+  const [drafted, setDrafted] = useState(() =>
+    Boolean(draftKey && readDraft(draftKey)),
+  );
+  useEffect(() => {
+    if (!draftKey || !form.current) return;
+    initial.current ??= fieldValues(form.current);
+    fillFields(form.current, readDraft(draftKey) ?? {});
+  }, [draftKey]);
+  function keepDraft(event: FormEvent<HTMLFormElement>) {
+    // A popup opened from inside this one has a form of its own.
+    const target = event.target as HTMLInputElement;
+    if (!draftKey || target.form !== event.currentTarget) return;
+    const values = fieldValues(event.currentTarget);
+    const changed = Object.entries(values).some(
+      ([name, value]) => value !== initial.current?.[name],
+    );
+    if (changed) writeDraft(draftKey, values);
+    else clearDraft(draftKey);
+    setDrafted(changed);
+  }
+  function clear() {
+    if (onClear) return onClear();
+    if (!draftKey) return;
+    if (form.current) fillFields(form.current, initial.current ?? {});
+    clearDraft(draftKey);
+    setDrafted(false);
+  }
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -223,7 +262,11 @@ export function Dialog({
         if (event.target === event.currentTarget && !pending) onClose();
       }}
     >
-      <form onSubmit={onSubmit ?? ((event) => event.preventDefault())}>
+      <form
+        ref={form}
+        onInput={keepDraft}
+        onSubmit={onSubmit ?? ((event) => event.preventDefault())}
+      >
         <header className="dialog-header">
           <h2 id={dialogId}>{title}</h2>
           <button
@@ -266,12 +309,12 @@ export function Dialog({
               }}
             />
           )}
-          {onClear && (
+          {(onClear || draftKey) && (
             <button
               type="button"
               className="button secondary mr-auto"
-              onClick={onClear}
-              disabled={pending || clearDisabled}
+              onClick={clear}
+              disabled={pending || (onClear ? clearDisabled : !drafted)}
             >
               {t('Clear all')}
             </button>

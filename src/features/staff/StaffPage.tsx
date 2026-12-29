@@ -18,6 +18,7 @@ import type { Account } from '@/features/auth/session';
 import { useAppSelector } from '@/hooks/store';
 import { useQuery } from '@/hooks/useQuery';
 import { errorMessage, save } from '@/services/api';
+import { clearDraft } from '@/services/formDrafts';
 
 export function StaffPage() {
   const t = useTranslation();
@@ -153,6 +154,7 @@ function StaffEditor({
         value,
         user ? 'patch' : 'post',
       );
+      if (!user) clearDraft('new-staff');
       toast.success(t('Account saved'));
       onSaved();
     } catch (cause) {
@@ -163,6 +165,7 @@ function StaffEditor({
   }
   return (
     <Dialog
+      draftKey={user ? undefined : 'new-staff'}
       title={user ? t('Edit account') : t('Add staff account')}
       onClose={onClose}
       onSubmit={submit}

@@ -39,6 +39,7 @@ import { PaymentsTable } from '@/features/payments/PaymentsPage';
 import { useQuery } from '@/hooks/useQuery';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { errorMessage, save } from '@/services/api';
+import { clearDraft } from '@/services/formDrafts';
 import type { Booking, BookingStatus, Invoice } from '@/types/workspace';
 import { bookingStatusLabel } from './status';
 
@@ -126,6 +127,7 @@ export function BookingDetail() {
           ? { cause, expected_total: preview?.total }
           : {}),
       });
+      if (status === 'cancelled') clearDraft('cancel-booking:' + booking.id);
       close();
       result.reload();
       toast.success(
@@ -421,6 +423,7 @@ export function BookingDetail() {
       )}
       {current === 'cancel' && (
         <Dialog
+          draftKey={'cancel-booking:' + booking.id}
           title={t('Review cancellation')}
           onClose={close}
           onSubmit={cancel}

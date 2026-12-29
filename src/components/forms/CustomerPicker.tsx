@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { Dialog, ErrorState, Field } from '@/components/ui/Workspace';
 import { useQuery } from '@/hooks/useQuery';
 import { errorMessage, query, save } from '@/services/api';
+import { clearDraft } from '@/services/formDrafts';
 import { sampleCustomer, sampleReference } from '@/utils/sampleData';
 import type { Customer, Page } from '@/types/workspace';
 
@@ -129,6 +130,7 @@ function AddCustomer({
     const input = Object.fromEntries(new FormData(event.currentTarget));
     try {
       const customer = await save<Customer>('/customers', input);
+      clearDraft('add-customer');
       toast.success(
         customer.sync
           ? t('Saved on this device. It will sync when the server is reached.')
@@ -144,6 +146,7 @@ function AddCustomer({
   return (
     <Dialog
       title={t('Add customer')}
+      draftKey={draft ? undefined : 'add-customer'}
       onClose={onClose}
       onSubmit={submit}
       pending={pending}

@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import toast from 'react-hot-toast';
 import { Dialog, Field } from '@/components/ui/Workspace';
 import { errorMessage, save } from '@/services/api';
+import { clearDraft } from '@/services/formDrafts';
 import type { Payment } from '@/types/workspace';
 
 export function RecordPayment({
@@ -27,7 +28,9 @@ export function RecordPayment({
   deposit?: boolean;
 }) {
   const t = useTranslation();
+  // Kept with the draft, so trying again after a lost reply records it once.
   const [requestId] = useState(() => crypto.randomUUID());
+  const draftKey = `payment:${parentId}:${deposit}`;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -38,11 +41,11 @@ export function RecordPayment({
     try {
       const saved = await save<Payment>('/payments', {
         ...payload,
-        request_id: requestId,
         parent_id: parentId,
         parent_type: parentType,
         kind: deposit ? 'deposit' : 'payment',
       });
+      clearDraft(draftKey);
       toast.success(
         saved.sync
           ? t('Saved on this device. It will sync when the server is reached.')
@@ -60,6 +63,7 @@ export function RecordPayment({
   const sampleAmount = deposit ? 500 : Math.min(Number(amountDue), 500);
   return (
     <Dialog
+      draftKey={draftKey}
       title={deposit ? t('Record security deposit') : t('Record payment')}
       onClose={onClose}
       onSubmit={submit}
@@ -77,6 +81,7 @@ export function RecordPayment({
       }
       error={error}
     >
+      <input type="hidden" name="request_id" defaultValue={requestId} />
       <p className="notice">
         {deposit
           ? t('Security deposits are tracked separately from invoice payments.')
@@ -127,6 +132,7 @@ export function RefundPayment({
   const [requestId] = useState(() => crypto.randomUUID());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const draftKey = 'refund:' + payment.id;
   const available = Number(payment.refundable_amount ?? payment.net);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -136,8 +142,8 @@ export function RefundPayment({
     try {
       await save('/payments/' + payment.id + '/refunds', {
         ...payload,
-        request_id: requestId,
       });
+      clearDraft(draftKey);
       toast.success(t('Refund recorded'));
       onSaved();
     } catch (cause) {
@@ -148,6 +154,7 @@ export function RefundPayment({
   }
   return (
     <Dialog
+      draftKey={draftKey}
       title={t('Record refund')}
       onClose={onClose}
       onSubmit={submit}
@@ -164,6 +171,7 @@ export function RefundPayment({
       }
       error={error}
     >
+      <input type="hidden" name="request_id" defaultValue={requestId} />
       <p className="notice">
         {t('Available to refund on')} {payment.receipt_number}{' '}
         {currency(available, payment.currency)}
