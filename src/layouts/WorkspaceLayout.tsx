@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -48,17 +49,40 @@ type NavItem = {
   icon: LucideIcon;
   admin?: boolean;
 };
-const nav: NavItem[] = [
-  { label: 'Today', path: '/', icon: LayoutDashboard },
-  { label: 'Bookings', path: '/bookings', icon: CalendarDays },
+const groups: { title: string; items: NavItem[] }[] = [
+  {
+    title: 'Overview',
+    items: [{ label: 'Today', path: '/', icon: LayoutDashboard }],
+  },
+  {
+    title: 'Rooms & hall',
+    items: [
+      { label: 'Bookings', path: '/bookings', icon: CalendarDays },
+      { label: 'Customers', path: '/customers', icon: UsersRound },
+    ],
+  },
   // Rentals need the server, which the browser demo does not have.
   ...(demoMode
     ? []
-    : [{ label: 'Shop rentals', path: '/rentals', icon: Store }]),
-  { label: 'Customers', path: '/customers', icon: UsersRound },
-  { label: 'Invoices', path: '/invoices', icon: FileText },
-  { label: 'Setup', path: '/setup', icon: Settings2, admin: true },
+    : [
+        {
+          title: 'Shops',
+          items: [
+            { label: 'Shop rentals', path: '/rentals', icon: Store },
+            { label: 'Tenants', path: '/tenants', icon: KeyRound },
+          ],
+        },
+      ]),
+  {
+    title: 'Billing',
+    items: [{ label: 'Invoices', path: '/invoices', icon: FileText }],
+  },
+  {
+    title: 'Manage',
+    items: [{ label: 'Setup', path: '/setup', icon: Settings2, admin: true }],
+  },
 ];
+const nav = groups.flatMap((group) => group.items);
 const setupLinks = [
   ['Business details', '/setup'],
   ['Rooms', '/setup/rooms'],
@@ -184,9 +208,24 @@ export function WorkspaceLayout({ appName }: { appName: string }) {
           </button>
         </div>
         <nav className="sidebar-nav">
-          {nav
-            .filter((item) => !item.admin || user?.role === 'admin')
-            .map((item) => itemLink(item))}
+          {groups.map(({ title, items }) => {
+            const visible = items.filter(
+              (item) => !item.admin || user?.role === 'admin',
+            );
+            return (
+              visible.length > 0 && (
+                <div
+                  key={title}
+                  className="nav-group"
+                  role="group"
+                  aria-label={t(title)}
+                >
+                  <p>{t(title)}</p>
+                  {visible.map(itemLink)}
+                </div>
+              )
+            );
+          })}
         </nav>
       </aside>
       <div className="workspace-main">

@@ -258,11 +258,14 @@ export function InvoiceDetail() {
             <div className="panel-body">
               <dl className="summary-list">
                 <div>
-                  <dt>{t('Customer')}</dt>
+                  <dt>{t(invoice.rental ? 'Tenant' : 'Customer')}</dt>
                   <dd>
                     <Link
                       className="record-link"
-                      to={'/customers/' + invoice.customer_id}
+                      to={
+                        (invoice.rental ? '/tenants/' : '/customers/') +
+                        invoice.customer_id
+                      }
                     >
                       {invoice.customer.name}
                     </Link>

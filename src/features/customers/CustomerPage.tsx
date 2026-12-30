@@ -38,7 +38,7 @@ export function CustomerPage() {
     <>
       <PageTitle
         title={customer.name}
-        back={tenant ? '/customers/tenants' : '/customers'}
+        back={tenant ? '/tenants' : '/customers'}
         actions={
           !tenant && (
             <Link

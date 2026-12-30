@@ -184,7 +184,7 @@ export function RentalsPage() {
                         <td>
                           <Link
                             className="record-link"
-                            to={'/customers/' + item.customer_id}
+                            to={'/tenants/' + item.customer_id}
                           >
                             {item.tenant}
                           </Link>

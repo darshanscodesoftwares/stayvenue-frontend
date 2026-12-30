@@ -187,8 +187,13 @@ export function AppRoutes({ appName }: { appName: string }) {
           element={<CatalogPage key="customers" entity="customers" />}
         />
         <Route
-          path="customers/tenants"
+          path="tenants"
           element={<CatalogPage key="tenants" entity="tenants" />}
+        />
+        <Route path="tenants/:id" element={<CustomerPage />} />
+        <Route
+          path="customers/tenants"
+          element={<Navigate to="/tenants" replace />}
         />
         <Route path="customers/:id" element={<CustomerPage />} />
         <Route path="invoices" element={<InvoiceList />} />

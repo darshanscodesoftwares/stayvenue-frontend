@@ -1185,14 +1185,12 @@ textarea {
   padding: 3px;
   background: #fff8f4;
 }
-.segmented button,
-.segmented a {
+.segmented button {
   padding: 6px 10px;
   border-radius: 6px;
   color: var(--muted);
 }
-.segmented button[aria-pressed='true'],
-.segmented a[aria-current='page'] {
+.segmented button[aria-pressed='true'] {
   background: var(--accent-soft);
   color: var(--accent-dark);
   font-weight: 670;

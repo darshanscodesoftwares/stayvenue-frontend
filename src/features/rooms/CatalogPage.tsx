@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, NavLink, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import {
   Badge,
@@ -452,14 +452,6 @@ export function CatalogPage({
       )}
       <section className="panel">
         <div className="toolbar">
-          {people && !demoMode && (
-            <nav className="segmented" aria-label={t('Customers or tenants')}>
-              <NavLink to="/customers" end>
-                {t('Customers')}
-              </NavLink>
-              <NavLink to="/customers/tenants">{t('Tenants')}</NavLink>
-            </nav>
-          )}
           <label className="search-field">
             <Search size={17} />
             <input
@@ -515,7 +507,7 @@ export function CatalogPage({
                         {index === 0 && people ? (
                           <Link
                             className="record-link"
-                            to={'/customers/' + record.id}
+                            to={`/${entity}/${record.id}`}
                           >
                             {String(record[key])}
                             {(record.sync === 'pending' ||
