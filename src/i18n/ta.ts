@@ -128,7 +128,7 @@ export const tamil: Readonly<Record<string, string>> = {
   'Add the shops first, then a tenant for each.':
     'முதலில் கடைகளைச் சேர்த்து, பின்னர் ஒவ்வொன்றிற்கும் வாடகைதாரரைச் சேர்க்கவும்.',
   'No shops yet': 'இன்னும் கடைகள் இல்லை',
-  'Add shops': 'கடைகளைச் சேர்',
+  'Add shop': 'கடையைச் சேர்',
   'This shop already has a tenant during those dates. End that rental first.':
     'அந்தத் தேதிகளில் இந்தக் கடைக்கு ஏற்கனவே வாடகைதாரர் உள்ளார். முதலில் அந்த வாடகையை முடிக்கவும்.',
   'This tenant already has bills. End this rental and add the new tenant.':

@@ -20,6 +20,7 @@ import {
   Loading,
   PageTitle,
 } from '@/components/ui/Workspace';
+import { CatalogEditor } from '@/features/rooms/CatalogPage';
 import { useAppSelector } from '@/hooks/store';
 import { useQuery } from '@/hooks/useQuery';
 import { useWorkspace } from '@/hooks/useWorkspace';
@@ -74,6 +75,7 @@ export function RentalsPage() {
     '/rentals' + (chosen ? '?month=' + encodeURIComponent(chosen) : ''),
   );
   const [editing, setEditing] = useState<Rental | null>(null);
+  const [addingShop, setAddingShop] = useState(false);
   const [pending, setPending] = useState(false);
   const month = chosen ?? result.data?.month ?? settings?.today.slice(0, 7);
   const items = result.data?.items ?? [];
@@ -105,16 +107,26 @@ export function RentalsPage() {
         title={t('Shop rentals')}
         description={t('Monthly rent and maintenance bills for each shop.')}
         actions={
-          missing.length > 0 && (
-            <button
-              className="button primary"
-              disabled={pending}
-              onClick={() => void createBills()}
-            >
-              <FilePlus2 size={17} />{' '}
-              {t('Create {0} missing bills', missing.length)}
-            </button>
-          )
+          <>
+            {missing.length > 0 && (
+              <button
+                className="button secondary"
+                disabled={pending}
+                onClick={() => void createBills()}
+              >
+                <FilePlus2 size={17} />{' '}
+                {t('Create {0} missing bills', missing.length)}
+              </button>
+            )}
+            {admin && (
+              <button
+                className="button primary"
+                onClick={() => setAddingShop(true)}
+              >
+                <Plus size={17} /> {t('Add shop')}
+              </button>
+            )}
+          </>
         }
       />
       <section className="panel">
@@ -147,13 +159,6 @@ export function RentalsPage() {
           <Empty
             title="No shops yet"
             description={t('Add the shops first, then a tenant for each.')}
-            action={
-              admin && (
-                <Link className="button primary" to="/setup/shops">
-                  {t('Add shops')}
-                </Link>
-              )
-            }
           />
         ) : (
           <div className="table-scroll">
@@ -284,6 +289,19 @@ export function RentalsPage() {
           </div>
         )}
       </section>
+      {addingShop && (
+        <CatalogEditor
+          entity="shops"
+          record={null}
+          staffRoom={false}
+          simpleSetup={false}
+          onClose={() => setAddingShop(false)}
+          onSaved={() => {
+            setAddingShop(false);
+            result.reload();
+          }}
+        />
+      )}
       {editing && month && (
         <LeaseDialog
           rental={editing}

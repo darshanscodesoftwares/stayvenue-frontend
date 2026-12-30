@@ -612,7 +612,7 @@ type Values = Record<string, string | boolean>;
 // In memory only, and per person, so customer details are not left behind.
 const drafts = new Map<string, Values>();
 
-function CatalogEditor({
+export function CatalogEditor({
   entity,
   record,
   staffRoom,
