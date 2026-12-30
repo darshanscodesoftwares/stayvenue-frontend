@@ -97,6 +97,11 @@ export function RecordPayment({
             max={deposit ? undefined : Number(amountDue)}
             step=".01"
             inputMode="decimal"
+            // Starts at the full balance; typing replaces it for a part payment.
+            defaultValue={
+              !deposit && Number(amountDue) > 0 ? Number(amountDue) : undefined
+            }
+            onFocus={(event) => event.currentTarget.select()}
           />
         </Field>
         <Field label={t('Payment method')}>
