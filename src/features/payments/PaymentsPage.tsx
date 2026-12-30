@@ -45,7 +45,7 @@ export function PaymentsTable({
     try {
       await download(
         '/payments/' + item.id + '/receipt',
-        item.receipt_number + '.pdf',
+        item.receipt_number.replaceAll('/', '-') + '.pdf',
       );
     } catch (cause) {
       toast.error(t(errorMessage(cause)));

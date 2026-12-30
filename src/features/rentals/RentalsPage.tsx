@@ -1,5 +1,6 @@
 import { DeleteButton } from '@/components/common/DeleteButton';
 import {
+  ArrowRight,
   ChevronLeft,
   ChevronRight,
   FilePlus2,
@@ -169,6 +170,7 @@ export function RentalsPage() {
                   <th>{t('Tenant')}</th>
                   <th>{t('Rent')}</th>
                   <th>{t('Bill for the month')}</th>
+                  <th>{t('Status')}</th>
                   <th>{t('Balance')}</th>
                   <th>{t('Actions')}</th>
                 </tr>
@@ -205,23 +207,18 @@ export function RentalsPage() {
                         </td>
                         <td>
                           {item.invoice_id ? (
-                            <>
-                              <Link
-                                className="record-link"
-                                to={'/rental-invoices/' + item.invoice_id}
-                              >
-                                {item.invoice_number ?? t('Draft bill')} ·{' '}
-                                {currency(item.total, code)}
-                              </Link>
-                              <br />
-                              <Badge
-                                value={
-                                  item.invoice_status === 'issued'
-                                    ? item.payment_status
-                                    : item.invoice_status
-                                }
-                              />
-                            </>
+                            <Link
+                              className="bill-link"
+                              to={'/rental-invoices/' + item.invoice_id}
+                            >
+                              <span>
+                                <strong>
+                                  {item.invoice_number ?? t('Draft bill')}
+                                </strong>
+                                <small>{currency(item.total, code)}</small>
+                              </span>
+                              <ArrowRight size={15} aria-hidden="true" />
+                            </Link>
                           ) : (
                             <button
                               type="button"
@@ -231,6 +228,19 @@ export function RentalsPage() {
                             >
                               {t('Create bill')}
                             </button>
+                          )}
+                        </td>
+                        <td>
+                          {item.invoice_id ? (
+                            <Badge
+                              value={
+                                item.invoice_status === 'issued'
+                                  ? item.payment_status
+                                  : item.invoice_status
+                              }
+                            />
+                          ) : (
+                            '—'
                           )}
                         </td>
                         <td>
@@ -248,6 +258,7 @@ export function RentalsPage() {
                     ) : (
                       <>
                         <td className="text-muted">{t('Vacant')}</td>
+                        <td>—</td>
                         <td>—</td>
                         <td>—</td>
                         <td>—</td>

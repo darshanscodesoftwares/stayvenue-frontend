@@ -863,11 +863,38 @@ tr:hover td {
   position: absolute;
   inset: 0;
 }
+.bill-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 132px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  transition: border-color 0.2s var(--ease);
+}
+.bill-link:hover {
+  border-color: var(--accent-dark);
+}
+.bill-link small {
+  display: block;
+}
+.bill-link svg {
+  flex: 0 0 auto;
+}
 .row-actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
+}
+/* Above the row-wide link of .record-view, so the bin can be clicked. */
+.record-row .icon-button {
+  position: relative;
+  z-index: 1;
 }
 .badge {
   display: inline-flex;
