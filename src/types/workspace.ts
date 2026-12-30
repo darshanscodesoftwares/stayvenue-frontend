@@ -17,6 +17,7 @@ export type Settings = {
   currency: string;
   timezone: string;
   invoice_prefix: string;
+  rental_invoice_prefix?: string;
   booking_prefix: string;
   tax_rate: string;
   check_in: string;
@@ -153,6 +154,9 @@ export type Invoice = Financials & {
   booking_id: string | null;
   booking_reference: string | null;
   rental?: { shop: string; month: string; month_label: string };
+  /** In lists, set for a shop rental invoice. */
+  shop?: string | null;
+  rental_month?: string | null;
   customer_id: string;
   customer_name: string;
   invoice_day: string;

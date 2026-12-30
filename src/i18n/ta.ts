@@ -112,8 +112,19 @@ export const tamil: Readonly<Record<string, string>> = {
   Overview: 'கண்ணோட்டம்',
   'Rooms & hall': 'அறைகள் & அரங்கு',
   Shops: 'கடைகள்',
-  Billing: 'பில்லிங்',
   Manage: 'நிர்வாகம்',
+  'Rental invoices': 'வாடகை விலைப்பட்டியல்கள்',
+  'Booking invoices': 'முன்பதிவு விலைப்பட்டியல்கள்',
+  'Monthly rent and maintenance invoices for the shops.':
+    'கடைகளின் மாத வாடகை மற்றும் பராமரிப்பு விலைப்பட்டியல்கள்.',
+  'Invoices for room and hall bookings.':
+    'அறை மற்றும் அரங்கு முன்பதிவுகளின் விலைப்பட்டியல்கள்.',
+  'Invoice, tenant or shop': 'விலைப்பட்டியல், வாடகைதாரர் அல்லது கடை',
+  'Create the monthly bills in Shop rentals.':
+    'கடை வாடகைப் பக்கத்தில் மாதாந்திர பில்களை உருவாக்கவும்.',
+  'Rental invoice number prefix': 'வாடகை விலைப்பட்டியல் எண் முன்னொட்டு',
+  'Booking and rental invoices need different number prefixes.':
+    'முன்பதிவு மற்றும் வாடகை விலைப்பட்டியல்களுக்கு வெவ்வேறு முன்னொட்டுகள் தேவை.',
   'Tenant of {0}': '{0} வாடகைதாரர்',
   'Monthly rent before GST': 'GST முன் மாத வாடகை',
   'Monthly maintenance before GST': 'GST முன் மாத பராமரிப்பு',
@@ -586,7 +597,7 @@ export const tamil: Readonly<Record<string, string>> = {
   'Change logo': 'இலச்சினையை மாற்று',
   'Remove logo': 'இலச்சினையை நீக்கு',
   'Printed invoice': 'அச்சிடப்பட்ட விலைப்பட்டியல்',
-  'Invoice number prefix': 'விலைப்பட்டியல் எண் முன்னொட்டு',
+  'Booking invoice number prefix': 'விலைப்பட்டியல் எண் முன்னொட்டு',
   'Booking reference prefix': 'முன்பதிவுக் குறிப்பு முன்னொட்டு',
   'Bank or payment details': 'வங்கி அல்லது கட்டண விவரங்கள்',
   'e.g. We confirm that the charges listed are correct. Thank you for choosing Sri Ranga Complex.':

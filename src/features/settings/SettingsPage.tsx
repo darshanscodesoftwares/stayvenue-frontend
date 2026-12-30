@@ -1,3 +1,4 @@
+import { demoMode } from '@/services/demoMode';
 import {
   defaultInvoiceFooter,
   invoiceBusinessDetails,
@@ -116,7 +117,8 @@ function SettingsForm({
       | 'email'
       | 'gstin'
       | 'booking_prefix'
-      | 'invoice_prefix',
+      | 'invoice_prefix'
+      | 'rental_invoice_prefix',
     title: string,
     type = 'text',
     required = false,
@@ -124,7 +126,7 @@ function SettingsForm({
     return (
       <Field label={title}>
         <input
-          value={settings[key]}
+          value={settings[key] ?? ''}
           type={type}
           required={required}
           step={type === 'number' ? '.01' : undefined}
@@ -223,10 +225,17 @@ function SettingsForm({
             <div className="panel-body input-grid">
               {input(
                 'invoice_prefix',
-                t('Invoice number prefix'),
+                t('Booking invoice number prefix'),
                 'text',
                 true,
               )}
+              {!demoMode &&
+                input(
+                  'rental_invoice_prefix',
+                  t('Rental invoice number prefix'),
+                  'text',
+                  true,
+                )}
               {input(
                 'booking_prefix',
                 t('Booking reference prefix'),

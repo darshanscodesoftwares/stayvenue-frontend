@@ -208,7 +208,7 @@ export function RentalsPage() {
                             <>
                               <Link
                                 className="record-link"
-                                to={'/invoices/' + item.invoice_id}
+                                to={'/rental-invoices/' + item.invoice_id}
                               >
                                 {item.invoice_number ?? t('Draft bill')} ·{' '}
                                 {currency(item.total, code)}

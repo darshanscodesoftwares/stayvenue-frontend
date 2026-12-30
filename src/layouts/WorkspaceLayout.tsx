@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  ReceiptText,
   Settings2,
   Store,
   UsersRound,
@@ -59,6 +60,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     items: [
       { label: 'Bookings', path: '/bookings', icon: CalendarDays },
       { label: 'Customers', path: '/customers', icon: UsersRound },
+      { label: 'Booking invoices', path: '/invoices', icon: FileText },
     ],
   },
   // Rentals need the server, which the browser demo does not have.
@@ -70,13 +72,14 @@ const groups: { title: string; items: NavItem[] }[] = [
           items: [
             { label: 'Shop rentals', path: '/rentals', icon: Store },
             { label: 'Tenants', path: '/tenants', icon: KeyRound },
+            {
+              label: 'Rental invoices',
+              path: '/rental-invoices',
+              icon: ReceiptText,
+            },
           ],
         },
       ]),
-  {
-    title: 'Billing',
-    items: [{ label: 'Invoices', path: '/invoices', icon: FileText }],
-  },
   {
     title: 'Manage',
     items: [{ label: 'Setup', path: '/setup', icon: Settings2, admin: true }],

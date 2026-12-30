@@ -163,7 +163,9 @@ function InvoiceForm({
         prior ? 'put' : 'post',
       );
       toast.success(t('Invoice draft saved'));
-      navigate('/invoices/' + invoice.id);
+      navigate(
+        (prior?.rental ? '/rental-invoices/' : '/invoices/') + invoice.id,
+      );
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -174,7 +176,11 @@ function InvoiceForm({
     <>
       <PageTitle
         title={prior ? t('Edit invoice draft') : t('New direct invoice')}
-        back={prior ? '/invoices/' + prior.id : '/invoices'}
+        back={
+          prior
+            ? (prior.rental ? '/rental-invoices/' : '/invoices/') + prior.id
+            : '/invoices'
+        }
         actions={
           <SampleFillButton
             disabled={pending || fillingSample}

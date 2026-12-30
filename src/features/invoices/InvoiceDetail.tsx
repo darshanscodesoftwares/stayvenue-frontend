@@ -10,7 +10,13 @@ import { currency, displayDate, monthLabel } from '@/utils/format';
 import { Download, Pencil, Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+} from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { RecordPayment } from '@/components/forms/RecordPayment';
 import {
@@ -38,6 +44,7 @@ export function InvoiceDetail() {
   const { id } = useParams();
   const { settings } = useWorkspace();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const admin = useAppSelector(
     (state) => state.session.account?.role === 'admin',
   );
@@ -56,6 +63,10 @@ export function InvoiceDetail() {
       />
     );
   const invoice = result.data;
+  const list = invoice.rental ? '/rental-invoices' : '/invoices';
+  // Keeps the right menu item highlighted, whichever link was followed.
+  if (!pathname.startsWith(list + '/'))
+    return <Navigate to={`${list}/${invoice.id}`} replace />;
   function close() {
     setError('');
     setDialog(null);
@@ -103,7 +114,7 @@ export function InvoiceDetail() {
     <>
       <PageTitle
         title={invoice.number ?? t('Draft invoice')}
-        back="/invoices"
+        back={list}
         description={`${invoice.customer.name} · ${displayDate(invoice.invoice_day)}`}
         actions={
           <>
@@ -125,7 +136,7 @@ export function InvoiceDetail() {
             {invoice.status === 'draft' && (
               <Link
                 className="button secondary"
-                to={'/invoices/' + invoice.id + '/edit'}
+                to={`${list}/${invoice.id}/edit`}
               >
                 <Pencil size={16} /> {t('Edit draft')}
               </Link>
@@ -320,7 +331,7 @@ export function InvoiceDetail() {
                     path={'/invoices/' + invoice.id}
                     name={t('Draft invoice')}
                     label="Delete draft"
-                    onDeleted={() => navigate('/invoices', { replace: true })}
+                    onDeleted={() => navigate(list, { replace: true })}
                   />
                 )}
               </div>

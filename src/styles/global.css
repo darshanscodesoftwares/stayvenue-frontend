@@ -937,6 +937,11 @@ tr:hover td {
   width: auto;
   max-width: 100%;
 }
+/* Otherwise each date box fills a whole row. */
+.toolbar > input[type='date'] {
+  flex: 0 1 10rem;
+  width: 10rem;
+}
 .search-field {
   display: flex;
   align-items: center;

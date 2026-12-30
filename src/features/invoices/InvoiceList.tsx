@@ -1,6 +1,6 @@
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { useTranslation } from '@/i18n/useLanguage';
-import { currency, displayDate, labelize } from '@/utils/format';
+import { currency, displayDate, labelize, monthLabel } from '@/utils/format';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -16,7 +16,8 @@ import { useQuery } from '@/hooks/useQuery';
 import { query } from '@/services/api';
 import type { Invoice, Page } from '@/types/workspace';
 
-export function InvoiceList() {
+/** Booking invoices and shop rental invoices have a list each. */
+export function InvoiceList({ rental = false }: { rental?: boolean }) {
   const t = useTranslation();
   const [filters, setFilters] = useState({
     q: '',
@@ -26,7 +27,9 @@ export function InvoiceList() {
     to: '',
     page: 1,
   });
-  const data = useQuery<Page<Invoice>>(query('/invoices', filters));
+  const data = useQuery<Page<Invoice>>(
+    query('/invoices', { type: rental ? 'rental' : 'booking', ...filters }),
+  );
   function update(
     key: 'q' | 'status' | 'payment_status' | 'from' | 'to',
     value: string,
@@ -36,9 +39,11 @@ export function InvoiceList() {
   return (
     <>
       <PageTitle
-        title={t('Invoices')}
+        title={t(rental ? 'Rental invoices' : 'Booking invoices')}
         description={t(
-          'Issue invoices, review balances, and print billing documents.',
+          rental
+            ? 'Monthly rent and maintenance invoices for the shops.'
+            : 'Invoices for room and hall bookings.',
         )}
       />
       <section className="panel">
@@ -47,7 +52,11 @@ export function InvoiceList() {
             <Search size={17} />
             <input
               aria-label={t('Search invoices')}
-              placeholder={t('Invoice, customer or booking')}
+              placeholder={t(
+                rental
+                  ? 'Invoice, tenant or shop'
+                  : 'Invoice, customer or booking',
+              )}
               value={filters.q}
               onChange={(e) => update('q', e.target.value)}
             />
@@ -76,19 +85,25 @@ export function InvoiceList() {
               </option>
             ))}
           </select>
-          <input
-            type="date"
-            aria-label={t('From date')}
-            value={filters.from}
-            onChange={(e) => update('from', e.target.value)}
-          />
-          <input
-            type="date"
-            aria-label={t('Through date')}
-            min={filters.from || undefined}
-            value={filters.to}
-            onChange={(e) => update('to', e.target.value)}
-          />
+        </div>
+        <div className="toolbar booking-date-filters">
+          <label className="field">
+            <span>{t('From date')}</span>
+            <input
+              type="date"
+              value={filters.from}
+              onChange={(e) => update('from', e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>{t('Through date')}</span>
+            <input
+              type="date"
+              min={filters.from || undefined}
+              value={filters.to}
+              onChange={(e) => update('to', e.target.value)}
+            />
+          </label>
         </div>
         {data.loading ? (
           <Loading />
@@ -100,8 +115,8 @@ export function InvoiceList() {
               <thead>
                 <tr>
                   <th>{t('Invoice')}</th>
-                  <th>{t('Customer')}</th>
-                  <th>{t('Booking')}</th>
+                  <th>{t(rental ? 'Tenant' : 'Customer')}</th>
+                  <th>{t(rental ? 'Shop' : 'Booking')}</th>
                   <th>{t('Date')}</th>
                   <th>{t('Status')}</th>
                   <th>{t('Payment')}</th>
@@ -117,7 +132,20 @@ export function InvoiceList() {
                       {invoice.number ?? t('Draft invoice')}
                     </td>
                     <td>{invoice.customer_name}</td>
-                    <td>{invoice.booking_reference ?? t('Direct')}</td>
+                    <td>
+                      {rental ? (
+                        <>
+                          {invoice.shop}
+                          {invoice.rental_month && (
+                            <small className="block text-muted">
+                              {monthLabel(invoice.rental_month)}
+                            </small>
+                          )}
+                        </>
+                      ) : (
+                        (invoice.booking_reference ?? t('Direct'))
+                      )}
+                    </td>
                     <td>{displayDate(invoice.invoice_day)}</td>
                     <td>
                       <Badge value={invoice.status} />
@@ -130,7 +158,10 @@ export function InvoiceList() {
                     <td>
                       <div className="row-actions">
                         <RecordViewLink
-                          to={'/invoices/' + invoice.id}
+                          to={
+                            (rental ? '/rental-invoices/' : '/invoices/') +
+                            invoice.id
+                          }
                           label={
                             invoice.number
                               ? t('View invoice {0}', invoice.number)
@@ -157,7 +188,11 @@ export function InvoiceList() {
         ) : (
           <Empty
             title={t('No invoices found')}
-            description={t('Open a booking to create its invoice.')}
+            description={t(
+              rental
+                ? 'Create the monthly bills in Shop rentals.'
+                : 'Open a booking to create its invoice.',
+            )}
           />
         )}
         {data.data && (

@@ -26,8 +26,12 @@ export async function prefetch(now = false) {
   try {
     for (const path of screens) await get(path);
     // The snapshot already holds upcoming bookings.
-    const invoices = await get<{ items: { id: string }[] }>('/invoices?page=1');
-    for (const { id } of invoices.items) await get('/invoices/' + id);
+    for (const type of ['booking', 'rental']) {
+      const { items } = await get<{ items: { id: string }[] }>(
+        `/invoices?type=${type}&page=1`,
+      );
+      for (const { id } of items) await get('/invoices/' + id);
+    }
     await get('/bookings?page=1');
   } catch {
     lastRun = 0;

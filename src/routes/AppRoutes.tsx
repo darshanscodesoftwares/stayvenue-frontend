@@ -196,10 +196,16 @@ export function AppRoutes({ appName }: { appName: string }) {
           element={<Navigate to="/tenants" replace />}
         />
         <Route path="customers/:id" element={<CustomerPage />} />
-        <Route path="invoices" element={<InvoiceList />} />
+        <Route path="invoices" element={<InvoiceList key="booking" />} />
         <Route path="invoices/new" element={<InvoiceEditor />} />
         <Route path="invoices/:id" element={<InvoiceDetail />} />
         <Route path="invoices/:id/edit" element={<InvoiceEditor />} />
+        <Route
+          path="rental-invoices"
+          element={<InvoiceList key="rental" rental />}
+        />
+        <Route path="rental-invoices/:id" element={<InvoiceDetail />} />
+        <Route path="rental-invoices/:id/edit" element={<InvoiceEditor />} />
         <Route path="rentals" element={<RentalsPage />} />
         <Route path="payments" element={<PaymentsPage />} />
         <Route path="expenses" element={<CatalogPage entity="expenses" />} />
