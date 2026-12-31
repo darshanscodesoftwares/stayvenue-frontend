@@ -445,6 +445,7 @@ export const tamil: Readonly<Record<string, string>> = {
   'Invoice issued': 'விலைப்பட்டியல் வழங்கப்பட்டது',
   'Edit draft': 'வரைவைத் திருத்து',
   Print: 'அச்சிடு',
+  Proforma: 'உத்தேச விலைப்பட்டியல்',
   'Issue invoice': 'விலைப்பட்டியலை வழங்கு',
   'Itemized charges': 'தனித்தனிக் கட்டணங்கள்',
   'Invoice payments': 'விலைப்பட்டியல் கட்டணங்கள்',

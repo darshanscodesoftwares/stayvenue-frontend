@@ -13,7 +13,7 @@ import {
 } from '@/utils/cancellation';
 import { useTranslation } from '@/i18n/useLanguage';
 import { displayDate, labelize } from '@/utils/format';
-import { FilePlus2, Pencil, Plus } from 'lucide-react';
+import { FilePlus2, FileText, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -39,7 +39,8 @@ import {
 import { PaymentsTable } from '@/features/payments/PaymentsPage';
 import { useQuery } from '@/hooks/useQuery';
 import { useWorkspace } from '@/hooks/useWorkspace';
-import { errorMessage, save } from '@/services/api';
+import { api, errorMessage, save } from '@/services/api';
+import { demoMode } from '@/services/demoMode';
 import { clearDraft } from '@/services/formDrafts';
 import type { Booking, BookingStatus, Invoice } from '@/types/workspace';
 import { bookingStatusLabel } from './status';
@@ -189,6 +190,20 @@ export function BookingDetail() {
                 <Pencil size={16} /> {t('Edit booking')}
               </Link>
             )}
+            {!booking.sync &&
+              booking.kind !== 'lodging' &&
+              booking.status !== 'cancelled' &&
+              booking.invoice_status !== 'issued' &&
+              !demoMode && (
+                <a
+                  className="button secondary"
+                  href={api.getUri({ url: '/invoices/proforma/' + booking.id })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <FileText size={16} /> {t('Proforma')}
+                </a>
+              )}
             {booking.invoice_id ? (
               <Link
                 className="button secondary"

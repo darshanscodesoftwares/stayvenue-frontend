@@ -7,7 +7,7 @@ import { demoMode } from '@/services/demoMode';
 import { printDemoInvoice } from '@/services/demoPrint';
 import { useTranslation } from '@/i18n/useLanguage';
 import { currency, displayDate, monthLabel } from '@/utils/format';
-import { Download, Pencil, Plus, Printer } from 'lucide-react';
+import { Download, FileText, Pencil, Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import {
@@ -166,6 +166,23 @@ export function InvoiceDetail() {
                 <Printer size={16} /> {t('Print')}
               </a>
             )}
+            {invoice.status === 'draft' &&
+              !invoice.cancellation &&
+              (invoice.rental ||
+                invoice.items.some((item) => item.kind === 'venue')) &&
+              !demoMode && (
+                <a
+                  className="button secondary"
+                  href={api.getUri({
+                    url: pdfPath,
+                    params: { inline: true, proforma: true },
+                  })}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <FileText size={16} /> {t('Proforma')}
+                </a>
+              )}
             {invoice.status === 'draft' && (
               <button
                 className="button primary"
