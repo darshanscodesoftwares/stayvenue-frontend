@@ -1,4 +1,6 @@
+import { savedToast } from '@/components/common/savedToast';
 import { DeleteButton } from '@/components/common/DeleteButton';
+import { SyncTag } from '@/components/common/SyncTag';
 import {
   ArrowRight,
   ChevronLeft,
@@ -59,6 +61,7 @@ type Rental = {
   total: string;
   balance: string;
   earlier_dues: string;
+  sync?: 'pending' | 'attention';
 };
 type Rentals = { month: string; currency: string; items: Rental[] };
 
@@ -186,6 +189,7 @@ export function RentalsPage() {
                   <tr key={item.shop_id + (item.lease_id ?? '')}>
                     <td>
                       <strong>{item.shop}</strong>
+                      {item.sync && <SyncTag state={item.sync} />}
                       {item.business_type && (
                         <small className="block text-muted">
                           {item.business_type}
@@ -227,7 +231,12 @@ export function RentalsPage() {
                             >
                               <span>
                                 <strong>
-                                  {item.invoice_number ?? t('Draft bill')}
+                                  {item.invoice_number ??
+                                    t(
+                                      item.invoice_status === 'issued'
+                                        ? 'Number after sync'
+                                        : 'Draft bill',
+                                    )}
                                 </strong>
                                 <small>{currency(item.total, code)}</small>
                               </span>
@@ -304,6 +313,7 @@ export function RentalsPage() {
                             </button>
                             <DeleteButton
                               path={'/rentals/leases/' + item.lease_id}
+                              record={item}
                               name={t('rental of {0}', item.shop)}
                               note="Its draft bills are deleted too. The shop and the tenant stay."
                               onDeleted={result.reload}
@@ -411,6 +421,7 @@ function LeaseDialog({
           ends_on: '',
         },
   );
+  const [opened] = useState(rental);
   const [form, setForm] = useState<LeaseForm>(
     () => (draftKey && drafts.get(draftKey)) || blank,
   );
@@ -434,7 +445,7 @@ function LeaseDialog({
     setPending(true);
     setError('');
     try {
-      await save(
+      const saved = await save(
         '/rentals/leases' + (existing ? '/' + rental.lease_id : ''),
         {
           ...values,
@@ -445,9 +456,10 @@ function LeaseDialog({
           shop_id: rental.shop_id,
         },
         existing ? 'put' : 'post',
+        existing ? opened : undefined,
       );
       if (draftKey) drafts.delete(draftKey);
-      toast.success(t('Rental saved'));
+      savedToast(saved, t('Rental saved'));
       onSaved();
     } catch (cause) {
       setError(errorMessage(cause));

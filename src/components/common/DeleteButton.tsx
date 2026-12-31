@@ -1,23 +1,25 @@
+import { savedToast } from '@/components/common/savedToast';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import toast from 'react-hot-toast';
 import { Dialog } from '@/components/ui/Workspace';
 import { useAppSelector } from '@/hooks/store';
 import { useTranslation } from '@/i18n/useLanguage';
 import { errorMessage, remove } from '@/services/api';
 import { demoMode } from '@/services/demoMode';
-import { prefetch } from '@/services/offline/prefetch';
 
 /** Asks first, then deletes a record. Only administrators see it. */
 export function DeleteButton({
   path,
+  record,
   name,
   note,
   label,
   onDeleted,
 }: {
   path: string;
+  /** The record as shown, so newer changes by others are noticed. */
+  record: object;
   name: string;
   /** What else is deleted with it. */
   note?: string;
@@ -38,12 +40,17 @@ export function DeleteButton({
     setPending(true);
     setError('');
     try {
-      await remove(path);
-      toast.success(t('{0} deleted', name));
+      const result = await remove(path, record);
+      savedToast(
+        result,
+        t('{0} deleted', name),
+        t(
+          '{0} deleted on this device. It will sync when the server is reached.',
+          name,
+        ),
+      );
       setAsking(false);
       onDeleted();
-      // The copy kept for offline use should not show it either.
-      void prefetch(true);
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {

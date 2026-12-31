@@ -9,7 +9,7 @@ import type {
   Settings,
 } from '@/types/workspace';
 import { calculateGst, GST_RATE } from '@/utils/gst';
-import { isEdit, isPayment, isStatus, type Entry } from './outbox';
+import { isInvoice, isStatus, type Entry } from './outbox';
 
 export type Reservation = {
   booking_id: string;
@@ -17,15 +17,15 @@ export type Reservation = {
   start: string;
   end: string;
 };
-export type Snapshot = {
+export type Stock = {
   settings: Settings;
   inventory: Omit<Resource, 'available'>[];
   reservations: Reservation[];
-  customers: Customer[];
-  bookings: Booking[];
 };
 
-const paise = (value: number) => Math.round(value * 100) / 100;
+/** Rounds half up like the server. 149.985 is stored just below that. */
+export const paise = (value: number) =>
+  Math.round(Number((value * 100).toFixed(4))) / 100;
 const hours = (start: string, end: string) =>
   (Date.parse(end + 'Z') - Date.parse(start + 'Z')) / 3_600_000;
 
@@ -33,39 +33,6 @@ const overlaps = (
   left: { start: string; end: string },
   right: { start: string; end: string },
 ) => left.start < right.end && right.start < left.end;
-
-/** Saved reservations, with this device's unsynced bookings applied on top. */
-export function reservations(
-  snapshot: Snapshot | undefined,
-  queued: Entry[],
-): Reservation[] {
-  const local = new Map(
-    queued
-      .filter((entry) => entry.entity === 'booking' && isEdit(entry))
-      .filter((entry) => entry.state === 'pending')
-      .map((entry) => [entry.entityId, entry.record as Booking]),
-  );
-  return [
-    ...(snapshot?.reservations ?? []).filter(
-      (held) => !local.has(held.booking_id),
-    ),
-    ...[...local.values()].flatMap((booking) =>
-      booking.items.flatMap((item) => {
-        const resource = item.room_id ?? item.hall_id;
-        return resource && item.start && item.end
-          ? [
-              {
-                booking_id: booking.id,
-                resource_id: resource,
-                start: item.start,
-                end: item.end,
-              },
-            ]
-          : [];
-      }),
-    ),
-  ];
-}
 
 export function markTaken(
   list: Resource[],
@@ -82,30 +49,6 @@ export function markTaken(
   }));
 }
 
-/** Adds a payment to a booking, unless the booking already includes it. */
-export function withPayment(booking: Booking, payment: Payment): Booking {
-  const payments = booking.payments ?? [];
-  if (payments.some((other) => other.request_id === payment.request_id))
-    return booking;
-  const amount = Number(payment.amount);
-  const next = { ...booking, payments: [payment, ...payments] };
-  if (payment.kind === 'deposit')
-    return { ...next, deposit: paise(Number(booking.deposit) + amount) };
-  const less = (value: string | number) =>
-    Math.max(0, paise(Number(value) - amount));
-  const balance = less(booking.balance);
-  return {
-    ...next,
-    paid: paise(Number(booking.paid) + amount),
-    balance,
-    invoice_balance:
-      booking.invoice_balance == null
-        ? booking.invoice_balance
-        : less(booking.invoice_balance),
-    payment_status: balance > 0 ? 'partially_paid' : 'paid',
-  };
-}
-
 export function localPayment(entry: Entry, currency: string): Payment {
   const { body } = entry;
   const amount = Number(body.amount);
@@ -119,47 +62,12 @@ export function localPayment(entry: Entry, currency: string): Payment {
     amount,
     net: amount,
     refunded: 0,
-    refundable_amount: 0,
+    refundable_amount: amount,
     reference: String(body.reference ?? ''),
     notes: String(body.notes ?? ''),
     received_at: String(body.received_at),
     currency,
   };
-}
-
-/** Applies a booking's queued changes, in order, to its last known version. */
-export function applyQueued(
-  base: Booking | undefined,
-  queued: Entry[],
-): Booking | undefined {
-  return queued.reduce<Booking | undefined>((booking, entry) => {
-    if (isEdit(entry)) {
-      // After a stale edit, show what is really on the server.
-      if (entry.code === 'BOOKING_CHANGED' && booking) return booking;
-      const next = entry.record as Booking;
-      if (!booking) return next;
-      // Payments are not part of an edit, so they come from the booking.
-      const paid = Number(booking.paid);
-      const total = Number(next.total);
-      return {
-        ...next,
-        reference: booking.reference,
-        paid,
-        deposit: booking.deposit,
-        payments: booking.payments ?? next.payments,
-        balance: Math.max(0, paise(total - paid)),
-        payment_status:
-          total <= paid ? 'paid' : paid > 0 ? 'partially_paid' : 'unpaid',
-      };
-    }
-    // The server refused it, so it has not happened there.
-    if (!booking || entry.state === 'attention') return booking;
-    if (isStatus(entry))
-      return { ...booking, status: entry.body.status as Booking['status'] };
-    return isPayment(entry)
-      ? withPayment(booking, localPayment(entry, booking.currency))
-      : booking;
-  }, base);
 }
 
 const nextStatus: Partial<Record<Booking['status'], Booking['status']>> = {
@@ -170,12 +78,19 @@ const nextStatus: Partial<Record<Booking['status'], Booking['status']>> = {
 /** The server's own checks, as far as this device can make them. */
 export function checkAction(
   booking: Booking,
-  entry: Pick<Entry, 'path' | 'body'>,
+  entry: Pick<Entry, 'path' | 'body' | 'method'>,
 ) {
   const { body } = entry;
   if (isStatus(entry)) {
     if (nextStatus[booking.status] !== body.status)
       throw new Error('This status change is unavailable.');
+    return;
+  }
+  if (isInvoice(entry)) {
+    if (booking.status === 'cancelled')
+      throw new Error('A cancelled booking cannot be invoiced.');
+    if (booking.invoice_status === 'issued')
+      throw new Error('This booking already has an issued invoice.');
     return;
   }
   if (booking.status === 'cancelled' && !booking.cancellation)
@@ -225,21 +140,16 @@ const units: Record<string, string> = {
 export function localBooking(
   id: string,
   body: Record<string, unknown>,
-  snapshot: Snapshot,
+  { settings, inventory, reservations }: Stock,
   customer: Customer | undefined,
-  queued: Entry[],
   prior?: Booking,
 ): Booking {
   const lines = body.items as Line[];
-  const held = reservations(snapshot, queued).filter(
-    (entry) => entry.booking_id !== id,
-  );
+  const held = reservations.filter((entry) => entry.booking_id !== id);
   const guests = Number(body.guests);
   let lodgingCapacity = 0;
   const items = lines.map((line): Item => {
-    const resource = snapshot.inventory.find(
-      (entry) => entry.id === line.resource_id,
-    );
+    const resource = inventory.find((entry) => entry.id === line.resource_id);
     const old = prior?.items.find(
       (item) => (item.room_id ?? item.hall_id) === line.resource_id,
     );
@@ -365,10 +275,11 @@ export function localBooking(
     paid,
     balance: Math.max(0, paise(total - paid)),
     deposit: prior?.deposit ?? 0,
-    currency: prior?.currency ?? snapshot.settings.currency,
+    currency: prior?.currency ?? settings.currency,
     payment_status:
       total <= paid ? 'paid' : paid > 0 ? 'partially_paid' : 'unpaid',
     invoice_id: null,
+    cancellation: undefined,
     items,
     payments: prior?.payments ?? [],
   };

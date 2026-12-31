@@ -1,4 +1,5 @@
 import { DeleteButton } from '@/components/common/DeleteButton';
+import { SyncTag } from '@/components/common/SyncTag';
 import { useTranslation } from '@/i18n/useLanguage';
 import { currency, displayDate, labelize, rentalPeriod } from '@/utils/format';
 import { Search } from 'lucide-react';
@@ -129,7 +130,13 @@ export function InvoiceList({ rental = false }: { rental?: boolean }) {
                 {data.data.items.map((invoice) => (
                   <tr className="record-row" key={invoice.id}>
                     <td className="font-semibold">
-                      {invoice.number ?? t('Draft invoice')}
+                      {invoice.number ??
+                        t(
+                          invoice.status === 'issued'
+                            ? 'Number after sync'
+                            : 'Draft invoice',
+                        )}
+                      {invoice.sync && <SyncTag state={invoice.sync} />}
                     </td>
                     <td>{invoice.customer_name}</td>
                     <td>
@@ -171,9 +178,10 @@ export function InvoiceList({ rental = false }: { rental?: boolean }) {
                                 )
                           }
                         />
-                        {!invoice.number && (
+                        {!invoice.number && !invoice.sync && (
                           <DeleteButton
                             path={'/invoices/' + invoice.id}
+                            record={invoice}
                             name={t('Draft invoice')}
                             onDeleted={data.reload}
                           />

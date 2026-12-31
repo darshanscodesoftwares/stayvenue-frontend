@@ -356,9 +356,10 @@ export function BookingList() {
                               to={'/bookings/' + entry.id}
                               label={t('View booking {0}', entry.reference)}
                             />
-                            {!entry.sync && (
+                            {entry.sync !== 'attention' && (
                               <DeleteButton
                                 path={'/bookings/' + entry.id}
+                                record={entry}
                                 name={entry.reference}
                                 note="Any draft invoice for it is deleted too. To keep a record of it, cancel the booking instead."
                                 onDeleted={list.reload}

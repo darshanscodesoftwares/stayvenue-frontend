@@ -5,8 +5,13 @@ import { env } from '@/config/env';
 import { markOffline, markOnline, watchConnection } from './offline/connection';
 import { deleteCache, readCache, writeCache } from './offline/db';
 import { forgetAccount } from './offline/session';
-import { fromSnapshot, localOnly, overlay } from './offline/overlay';
-import { queueable, saveChange } from './offline/write';
+import { answer } from './offline/answers';
+import { isClash } from './offline/clash';
+import { myEntries, reloadOutbox } from './offline/outbox';
+import { reportCsv } from './offline/reports';
+import { isStale, refresh, refreshBehind } from './offline/snapshot';
+import { current, snapshotAge } from './offline/world';
+import { queueable, realId, saveChange, type Change } from './offline/write';
 
 export const api = axios.create({
   baseURL: env.data?.VITE_API_BASE_URL,
@@ -44,91 +49,107 @@ api.interceptors.response.use(undefined, (error: unknown) => {
 
 type Envelope<T> = { success: true; data: T };
 
-// Records that may be shown from this device. Reports are left out: an old
-// answer there would mislead. Availability comes from the snapshot instead.
+// Single answers kept for a device that has no full copy of the records yet.
 const saved =
-  /^\/(settings|dashboard|bookings|customers|rooms|event-halls|services|invoices|shops|rentals|offline)([/?]|$)/;
-const fromDevice = /^\/(settings|availability|bookings|customers)([/?]|$)/;
+  /^\/(settings|dashboard|bookings|customers|rooms|event-halls|services|invoices|shops|rentals)([/?]|$)/;
 
-export async function get<T>(path: string, signal?: AbortSignal) {
+export async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
   if (demoMode) return (await demoRequest('get', path)) as T;
-  const fallback = async (cause: unknown) => {
-    const entry = saved.test(path) ? await readCache(path) : undefined;
-    const data = await overlay(
-      path,
-      entry?.data ??
-        (fromDevice.test(path) ? await fromSnapshot(path) : undefined),
-    );
-    markOffline(entry?.savedAt);
-    if (data !== undefined) return data as T;
-    throw cause;
+  const id = /^\/invoices\/([^/?]+)$/.exec(path)?.[1];
+  if (id) path = '/invoices/' + (await realId(id));
+  const fromDevice = async (cause: unknown) => {
+    const answered = await answer(path);
+    const entry =
+      answered === undefined && saved.test(path)
+        ? await readCache(path)
+        : undefined;
+    markOffline(entry?.savedAt ?? (await snapshotAge()));
+    const data = answered ?? entry?.data;
+    if (data === undefined) throw cause;
+    return data as T;
   };
-  // A record not yet synced exists only here.
-  if (/^\/(bookings|customers)\//.test(path) && (await localOnly(path)))
-    return (await overlay(path, undefined)) as T;
   if (!navigator.onLine)
-    return fallback(new OfflineError('This is not saved for offline use.'));
+    return fromDevice(new OfflineError('This is not saved for offline use.'));
+  // While changes wait to be sent, only this device knows the full picture.
+  const waiting = myEntries(await reloadOutbox()).length > 0;
+  if (waiting || id?.startsWith('offline-')) {
+    if (isStale()) await refresh();
+    else refreshBehind();
+    const answered = await answer(path);
+    if (answered !== undefined) return answered as T;
+    if (id?.startsWith('offline-'))
+      throw new OfflineError('This invoice is no longer on this device.');
+  }
   try {
     const { data } = (await api.get<Envelope<T>>(path, { signal })).data;
     markOnline();
     if (saved.test(path)) await writeCache(path, data);
-    return (await overlay(path, data)) as T;
+    return data;
   } catch (error) {
-    if (isUnreachable(error)) return fallback(error);
+    if (isUnreachable(error)) return fromDevice(error);
     throw error;
   }
 }
+
+async function send(
+  change: Pick<Change, 'method' | 'path' | 'body'>,
+  key?: string,
+) {
+  const response = await api.request<Envelope<unknown>>({
+    method: change.method,
+    url: change.path,
+    data: change.body,
+    headers: key ? { 'Idempotency-Key': key } : {},
+  });
+  markOnline();
+  return response.data.data;
+}
+const failure = (error: unknown) =>
+  isUnreachable(error)
+    ? ('offline' as const)
+    : axios.isAxiosError(error) && error.response?.status === 401
+      ? ('signed-out' as const)
+      : axios.isAxiosError<{ error?: { code?: string } }>(error) &&
+          isClash(error.response?.data?.error ?? {})
+        ? ('clash' as const)
+        : undefined;
+
 export async function save<T>(
   path: string,
   data?: unknown,
-  method: 'post' | 'put' | 'patch' = 'post',
+  method: Change['method'] = 'post',
+  /** The record as the form or popup showed it. */
+  opened?: object,
 ) {
   if (demoMode) return (await demoRequest(method, path, data)) as T;
-  const change = queueable(method, path, data);
-  if (change)
-    return saveChange<T>(
-      change,
-      async (next, key) => {
-        const response = await api[next.method]<Envelope<T>>(
-          next.path,
-          next.body,
-          { headers: { 'Idempotency-Key': key } },
-        );
-        markOnline();
-        return response.data.data;
-      },
-      (error) =>
-        isUnreachable(error)
-          ? 'offline'
-          : axios.isAxiosError(error) && error.response?.status === 401
-            ? 'signed-out'
-            : undefined,
-    );
+  if (queueable(method, path, data))
+    return (await saveChange(method, path, data, send, failure, opened)) as T;
   if (!navigator.onLine)
-    throw new OfflineError('You are offline. This cannot be saved yet.');
+    throw new OfflineError(
+      'Signing in, new staff logins and passwords need the internet.',
+    );
   try {
-    const result = (await api[method]<Envelope<T>>(path, data)).data.data;
-    markOnline();
-    return result;
+    return (await send({
+      method,
+      path,
+      body: data as Record<string, unknown>,
+    })) as T;
   } catch (error) {
     if (isUnreachable(error)) markOffline();
     throw error;
   }
 }
 
-/** Deleting needs the server, which knows what still uses the record. */
-export async function remove(path: string) {
-  if (!navigator.onLine)
-    throw new OfflineError('You are offline. Deleting needs the internet.');
-  try {
-    await api.delete(path);
-    markOnline();
-  } catch (error) {
-    if (isUnreachable(error)) markOffline();
-    throw error;
-  }
-  await deleteCache(path);
-  await deleteCache(path + '/history');
+/** Deletes a record. Says if it still has to reach the server. */
+export async function remove(path: string, opened?: object) {
+  const result = await save<{ sync?: string } | undefined>(
+    path,
+    undefined,
+    'delete',
+    opened,
+  );
+  if (result?.sync !== 'attention') await deleteCache(path);
+  return result;
 }
 
 export function errorMessage(error: unknown) {
@@ -152,6 +173,27 @@ export function query(
     if (value !== '' && value !== undefined) params.set(key, String(value));
   const suffix = params.toString();
   return suffix ? `${path}?${suffix}` : path;
+}
+
+/** Reports are also made on this device. PDFs only on the server. */
+async function file(path: string) {
+  const onDevice = async (cause: unknown) => {
+    const world = path.startsWith('/reports') && (await current());
+    if (!world) throw cause;
+    const params = new URL(path, 'http://local').searchParams;
+    return new Blob([reportCsv(world, params)], {
+      type: 'text/csv;charset=utf-8',
+    });
+  };
+  const waiting = myEntries(await reloadOutbox()).length > 0;
+  if (!navigator.onLine || (waiting && path.startsWith('/reports')))
+    return onDevice(new OfflineError('This is not saved for offline use.'));
+  try {
+    return (await api.get<Blob>(path, { responseType: 'blob' })).data;
+  } catch (error) {
+    if (isUnreachable(error)) return onDevice(error);
+    throw error;
+  }
 }
 
 export async function download(path: string, filename: string) {
@@ -187,8 +229,7 @@ export async function download(path: string, filename: string) {
     }
     throw new Error('This document is not yet available in demo mode.');
   }
-  const response = await api.get<Blob>(path, { responseType: 'blob' });
-  const url = URL.createObjectURL(response.data);
+  const url = URL.createObjectURL(await file(path));
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;

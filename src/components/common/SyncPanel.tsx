@@ -7,8 +7,13 @@ import {
   discard,
   dropped,
   getEntries,
+  isBill,
+  isCreate,
+  isDelete,
   isEdit,
+  isInvoice,
   isPayment,
+  isRefund,
   isStatus,
   myEntries,
   subscribeOutbox,
@@ -18,15 +23,28 @@ import {
 import { bookingStatusLabel } from '@/features/bookings/status';
 import type { Booking, BookingStatus } from '@/types/workspace';
 import { currency, labelize } from '@/utils/format';
+import { isIssue } from '@/services/offline/invoices';
 import { sync } from '@/services/offline/sync';
+import { isClash } from '@/services/offline/clash';
+import { ClashReview } from './ClashReview';
 import { SyncTag } from './SyncTag';
 
 export function SyncButton() {
   const t = useTranslation();
-  const [open, setOpen] = useState(false);
+  // 'asked' when it opened by itself, because something needs a decision.
+  const [open, setOpen] = useState<false | 'opened' | 'asked'>(false);
+  const [asked, setAsked] = useState('');
   const all = useSyncExternalStore(subscribeOutbox, getEntries);
   const entries = myEntries(all);
   const attention = entries.filter((entry) => entry.state === 'attention');
+  const asking = attention.map(({ id }) => id).join();
+  if (asking !== asked) {
+    setAsked(asking);
+    if (attention.some(({ id }) => !asked.includes(id))) {
+      if (document.visibilityState === 'visible')
+        setOpen((now) => now || 'asked');
+    } else if (!asking && open === 'asked') setOpen(false);
+  }
   const label = attention.length
     ? t('{0} need attention', attention.length)
     : entries.length
@@ -44,7 +62,7 @@ export function SyncButton() {
               ? ' sync-pending'
               : '')
         }
-        onClick={() => setOpen(true)}
+        onClick={() => setOpen('opened')}
       >
         {label}
       </button>
@@ -58,6 +76,15 @@ export function SyncButton() {
     </>
   );
 }
+
+function nameOf({ name, reference, customer_name }: Entry['record']) {
+  return [name ?? reference, customer_name].filter(Boolean).join(' · ');
+}
+// Two different forms save under these addresses.
+const forms: Record<string, string> = {
+  '/settings': 'Business details',
+  '/settings/cancellation-policy': 'Cancellation fees',
+};
 
 function SyncDialog({
   entries,
@@ -76,8 +103,12 @@ function SyncDialog({
     await sync().finally(() => setPending(false));
   }
   function remove(entry: Entry) {
-    const payments = dropped(entry, entries).filter(isPayment).length;
+    const gone = dropped(entry, entries);
+    const payments = gone.filter(isPayment).length;
+    // The buttons under a comparison already say what they do.
+    const decided = isClash(entry) && gone.length === 1;
     if (
+      decided ||
       window.confirm(
         payments
           ? t(
@@ -92,19 +123,37 @@ function SyncDialog({
       void discard(entry);
   }
   function describe(entry: Entry) {
-    const booking = entry.record as Booking;
+    const booking = entry.record as unknown as Booking;
+    const amount = () => currency(String(entry.body.amount), booking.currency);
     if (isPayment(entry))
       return [
         t(entry.body.kind === 'deposit' ? 'Security deposit' : 'Payment'),
-        currency(String(entry.body.amount), booking.currency),
+        amount(),
         labelize(String(entry.body.method)),
       ].join(' · ');
+    if (isRefund(entry)) return t('Refund') + ' · ' + amount();
+    if (isDelete(entry))
+      return t(
+        entry.path.startsWith('/payments') ? 'Delete payment' : 'Delete',
+      );
+    if (isBill(entry))
+      return t('Create bill') + ' · ' + String(entry.body.month);
     if (isStatus(entry))
       return bookingStatusLabel(
         entry.body.status as BookingStatus,
         booking.kind,
       );
-    return t(entry.method === 'post' ? 'New' : 'Edit');
+    if (isInvoice(entry))
+      return t(
+        isIssue(entry)
+          ? 'Issue invoice'
+          : entry.path.endsWith('/cancel')
+            ? 'Cancel invoice'
+            : entry.method === 'put'
+              ? 'Edit draft'
+              : 'Create invoice',
+      );
+    return t(forms[entry.path] ?? (isCreate(entry) ? 'New' : 'Edit'));
   }
   const time = new Intl.DateTimeFormat(getLocale(), {
     day: 'numeric',
@@ -114,11 +163,15 @@ function SyncDialog({
   });
   return (
     <Dialog
-      title={t('Changes on this device')}
+      title={t(
+        entries.some((entry) => entry.state === 'attention')
+          ? 'Please check before this is saved'
+          : 'Changes on this device',
+      )}
       onClose={onClose}
       onSubmit={submit}
       submit={t('Sync now')}
-      submitDisabled={!entries.length}
+      submitDisabled={!entries.some((entry) => entry.state === 'pending')}
       pending={pending}
     >
       {!entries.length && <p>{t('Everything is synced.')}</p>}
@@ -126,20 +179,20 @@ function SyncDialog({
         {entries.map((entry) => (
           <li key={entry.seq}>
             <div>
-              <strong>
-                {'reference' in entry.record
-                  ? entry.record.reference + ' · ' + entry.record.customer_name
-                  : entry.record.name}
-              </strong>{' '}
+              <strong>{nameOf(entry.record)}</strong>{' '}
               <SyncTag state={entry.state} />
               <small>
                 {describe(entry)} · {time.format(entry.createdAt)}
               </small>
               {entry.error && <p className="form-error">{t(entry.error)}</p>}
             </div>
+            {entry.state === 'attention' && (
+              <ClashReview entry={entry} onDiscard={remove} />
+            )}
             <div className="mini-actions">
               {entry.state === 'attention' &&
-                entry.code !== 'BOOKING_CHANGED' && (
+                !isClash(entry) &&
+                entry.code !== 'NOT_FOUND' && (
                   <button
                     type="button"
                     className="button secondary"
@@ -159,7 +212,7 @@ function SyncDialog({
               {entry.entity === 'booking' &&
                 isEdit(entry) &&
                 entry.state === 'attention' &&
-                entry.code !== 'BOOKING_CHANGED' && (
+                !isClash(entry) && (
                   <Link
                     className="button secondary"
                     to={'/bookings/' + entry.entityId + '/edit'}
@@ -168,13 +221,15 @@ function SyncDialog({
                     {t('Fix')}
                   </Link>
                 )}
-              <button
-                type="button"
-                className="button secondary"
-                onClick={() => remove(entry)}
-              >
-                {t('Discard')}
-              </button>
+              {!(entry.state === 'attention' && isClash(entry)) && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() => remove(entry)}
+                >
+                  {t('Discard')}
+                </button>
+              )}
             </div>
           </li>
         ))}

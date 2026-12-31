@@ -1,11 +1,12 @@
+import { savedToast } from '@/components/common/savedToast';
 import { DeleteButton } from '@/components/common/DeleteButton';
+import { SyncTag } from '@/components/common/SyncTag';
 import { useTranslation } from '@/i18n/useLanguage';
 import { sampleReference } from '@/utils/sampleData';
 import { labelize } from '@/utils/format';
 import { Pencil, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import toast from 'react-hot-toast';
 import {
   Badge,
   Dialog,
@@ -82,6 +83,7 @@ export function StaffPage() {
                   <tr key={person.id}>
                     <td>
                       <strong>{person.name}</strong>
+                      {person.sync && <SyncTag state={person.sync} />}
                       {person.id === current?.id && (
                         <small> {t('· You')}</small>
                       )}
@@ -102,6 +104,7 @@ export function StaffPage() {
                       {person.id !== current?.id && (
                         <DeleteButton
                           path={'/staff/' + person.id}
+                          record={person}
                           name={person.name}
                           note="They are signed out and can no longer sign in."
                           onDeleted={data.reload}
@@ -143,6 +146,7 @@ function StaffEditor({
   onSaved: () => void;
 }) {
   const t = useTranslation();
+  const [opened] = useState(user ?? undefined);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -158,13 +162,14 @@ function StaffEditor({
       active: self || form.get('active') === 'on',
     };
     try {
-      await save(
+      const saved = await save(
         '/staff' + (user ? '/' + user.id : ''),
         value,
         user ? 'patch' : 'post',
+        opened,
       );
       if (!user) clearDraft('new-staff');
-      toast.success(t('Account saved'));
+      savedToast(saved, t('Account saved'));
       onSaved();
     } catch (cause) {
       setError(errorMessage(cause));

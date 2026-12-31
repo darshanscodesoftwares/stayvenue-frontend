@@ -7,6 +7,9 @@ export type Account = {
   email: string;
   role: 'admin' | 'staff';
   active: boolean;
+  updated_at?: string;
+  /** Set while this device still has changes to send. */
+  sync?: 'pending' | 'attention';
 };
 type Session = { checked: boolean; account: Account | null; error: string };
 const initialState: Session = { checked: false, account: null, error: '' };

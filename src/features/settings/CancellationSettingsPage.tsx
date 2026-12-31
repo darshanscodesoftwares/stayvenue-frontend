@@ -1,3 +1,4 @@
+import { savedToast } from '@/components/common/savedToast';
 import { ErrorState, Loading, PageTitle } from '@/components/ui/Workspace';
 import { useWorkspace } from '@/hooks/useWorkspace';
 import { useTranslation } from '@/i18n/useLanguage';
@@ -8,7 +9,6 @@ import {
   type CancellationPolicy,
 } from '@/utils/cancellation';
 import { useState, type FormEvent } from 'react';
-import toast from 'react-hot-toast';
 
 type CancellationRule = {
   scenario: string;
@@ -65,23 +65,27 @@ export function CancellationSettingsPage() {
   if (!settings && settingsError)
     return <ErrorState message={settingsError} retry={refreshSettings} />;
   if (!settings) return <Loading />;
-  return (
-    <CancellationForm
-      saved={settings.cancellation_policy}
-      onSaved={refreshSettings}
-    />
-  );
+  return <CancellationForm saved={settings} onSaved={refreshSettings} />;
 }
 
 function CancellationForm({
   saved,
   onSaved,
 }: {
-  saved: string;
+  saved: Settings;
   onSaved: () => void;
 }) {
   const t = useTranslation();
-  const [rules, setRules] = useState(() => cancellationPolicy(saved));
+  const [rules, setRules] = useState(() =>
+    cancellationPolicy(saved.cancellation_policy),
+  );
+  // The saved fees this form is based on. Typing is never replaced.
+  const [opened, setOpened] = useState(saved);
+  const [typed, setTyped] = useState(false);
+  if (saved !== opened && !typed) {
+    setOpened(saved);
+    setRules(cancellationPolicy(saved.cancellation_policy));
+  }
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
 
@@ -98,10 +102,12 @@ function CancellationForm({
         '/settings/cancellation-policy',
         next,
         'patch',
+        opened,
       );
+      setTyped(false);
       setRules(cancellationPolicy(updated.cancellation_policy));
       onSaved();
-      toast.success(t('Cancellation fees saved'));
+      savedToast(updated, t('Cancellation fees saved'));
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -140,7 +146,11 @@ function CancellationForm({
           'Set what guests pay when they cancel, leave early, or do not arrive.',
         )}
       />
-      <form className="form-stack" onSubmit={submit}>
+      <form
+        className="form-stack"
+        onSubmit={submit}
+        onInput={() => setTyped(true)}
+      >
         <p className="notice">
           {t(
             'New bookings use these rates. Bookings with a saved policy keep those rates. Older bookings without a saved policy use the current rates.',

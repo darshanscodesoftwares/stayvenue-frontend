@@ -1,3 +1,4 @@
+import { savedToast } from '@/components/common/savedToast';
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
 import {
@@ -14,7 +15,7 @@ import {
 import { useTranslation } from '@/i18n/useLanguage';
 import { displayDate, labelize } from '@/utils/format';
 import { FilePlus2, FileText, Pencil, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
 import {
   Link,
@@ -42,6 +43,13 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { api, errorMessage, save } from '@/services/api';
 import { demoMode } from '@/services/demoMode';
 import { clearDraft } from '@/services/formDrafts';
+import {
+  getConnection,
+  subscribeConnection,
+} from '@/services/offline/connection';
+import { offlineInvoiceId } from '@/services/offline/invoices';
+import { invoiceForBooking } from '@/services/offline/answers';
+import { printOnDevice } from '@/services/offline/print';
 import type { Booking, BookingStatus, Invoice } from '@/types/workspace';
 import { bookingStatusLabel } from './status';
 
@@ -51,6 +59,7 @@ export function BookingDetail() {
   const [params, setParams] = useSearchParams();
   const result = useQuery<Booking>('/bookings/' + id);
   const { settings } = useWorkspace();
+  const { online } = useSyncExternalStore(subscribeConnection, getConnection);
   const navigate = useNavigate();
   const [dialog, setDialog] = useState<'cancel' | 'payment' | null>(null);
   const [pending, setPending] = useState(false);
@@ -77,7 +86,7 @@ export function BookingDetail() {
   const action =
     booking.sync === 'attention' ? undefined : actions[booking.status];
   const cancellable =
-    !booking.sync &&
+    booking.sync !== 'attention' &&
     ['pending', 'confirmed', 'in_progress'].includes(booking.status);
   const editable =
     ['pending', 'confirmed'].includes(booking.status) && !booking.invoice_id;
@@ -122,24 +131,28 @@ export function BookingDetail() {
     setPending(true);
     setError('');
     try {
-      const saved = await save<Booking>('/bookings/' + booking.id + '/status', {
-        status,
-        reason,
-        ...(status === 'cancelled'
-          ? { cause, expected_total: preview?.total }
-          : {}),
-      });
+      const saved = await save<Booking>(
+        '/bookings/' + booking.id + '/status',
+        {
+          status,
+          reason,
+          ...(status === 'cancelled'
+            ? { cause, expected_total: preview?.total }
+            : {}),
+        },
+        'post',
+        status === 'cancelled' ? booking : undefined,
+      );
       if (status === 'cancelled') clearDraft('cancel-booking:' + booking.id);
       close();
       result.reload();
-      toast.success(
-        saved.sync
-          ? t('Saved on this device. It will sync when the server is reached.')
-          : status === 'cancelled'
-            ? t('Booking cancelled')
-            : status === 'confirmed'
-              ? t('Booking confirmed')
-              : bookingStatusLabel(status, booking.kind),
+      savedToast(
+        saved,
+        status === 'cancelled'
+          ? t('Booking cancelled')
+          : status === 'confirmed'
+            ? t('Booking confirmed')
+            : bookingStatusLabel(status, booking.kind),
       );
     } catch (cause) {
       if (status === 'cancelled') setError(errorMessage(cause));
@@ -162,8 +175,14 @@ export function BookingDetail() {
       const draft = await save<Invoice>('/invoices/from-booking', {
         booking_id: booking.id,
       });
-      navigate('/invoices/' + draft.id);
-      toast.success(t('Invoice draft ready'));
+      navigate(
+        '/invoices/' + (draft.sync ? offlineInvoiceId(booking.id) : draft.id),
+      );
+      toast.success(
+        draft.sync
+          ? t('Saved on this device. It will sync when the server is reached.')
+          : t('Invoice draft ready'),
+      );
     } catch (cause) {
       toast.error(t(errorMessage(cause)));
     } finally {
@@ -190,7 +209,7 @@ export function BookingDetail() {
                 <Pencil size={16} /> {t('Edit booking')}
               </Link>
             )}
-            {!booking.sync &&
+            {booking.sync !== 'attention' &&
               booking.kind !== 'lodging' &&
               booking.status !== 'cancelled' &&
               booking.invoice_status !== 'issued' &&
@@ -198,6 +217,13 @@ export function BookingDetail() {
                 <a
                   className="button secondary"
                   href={api.getUri({ url: '/invoices/proforma/' + booking.id })}
+                  onClick={(event) => {
+                    if (online && !booking.sync) return;
+                    event.preventDefault();
+                    printOnDevice(invoiceForBooking(booking.id), true).catch(
+                      (cause: unknown) => toast.error(t(errorMessage(cause))),
+                    );
+                  }}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -212,7 +238,7 @@ export function BookingDetail() {
                 {t('View invoice')}
               </Link>
             ) : (
-              !booking.sync &&
+              booking.sync !== 'attention' &&
               (booking.status !== 'cancelled' ||
                 Number(booking.cancellation?.total) > 0) && (
                 <button
@@ -419,15 +445,14 @@ export function BookingDetail() {
                     {t('Cancel booking')}
                   </button>
                 )}
-                {!booking.sync && (
-                  <DeleteButton
-                    path={'/bookings/' + booking.id}
-                    name={booking.reference}
-                    label="Delete booking"
-                    note="Any draft invoice for it is deleted too. To keep a record of it, cancel the booking instead."
-                    onDeleted={() => navigate('/bookings', { replace: true })}
-                  />
-                )}
+                <DeleteButton
+                  path={'/bookings/' + booking.id}
+                  record={booking}
+                  name={booking.reference}
+                  label="Delete booking"
+                  note="Any draft invoice for it is deleted too. To keep a record of it, cancel the booking instead."
+                  onDeleted={() => navigate('/bookings', { replace: true })}
+                />
               </div>
             </div>
           </section>
@@ -438,6 +463,7 @@ export function BookingDetail() {
           key={current}
           parentId={booking.id}
           parentType="booking"
+          payments={booking.payments}
           amountDue={paymentDue}
           code={booking.currency}
           methods={settings.payment_methods}

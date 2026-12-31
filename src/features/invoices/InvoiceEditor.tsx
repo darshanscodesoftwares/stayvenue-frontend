@@ -1,3 +1,4 @@
+import { savedToast } from '@/components/common/savedToast';
 import { useTranslation } from '@/i18n/useLanguage';
 import { SampleFillButton } from '@/components/forms/SampleFillButton';
 import { findSampleCustomer, sampleCustomer } from '@/utils/sampleData';
@@ -6,7 +7,6 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import { CustomerPicker } from '@/components/forms/CustomerPicker';
 import { PricingFields } from '@/components/forms/PricingFields';
 import { pricingPayload, type Pricing } from '@/utils/pricing';
@@ -85,6 +85,8 @@ function InvoiceForm({
   const services = useQuery<Page<Service>>(
     fromBooking ? null : '/services?limit=100',
   );
+  // As this form started, even if the record reloads meanwhile.
+  const [opened] = useState(prior);
   const [customer, setCustomer] = useState<Customer>();
   const [customerDraft, setCustomerDraft] = useState<typeof sampleCustomer>();
   const [customerId, setCustomerId] = useState(startingId);
@@ -161,8 +163,9 @@ function InvoiceForm({
           ...pricingPayload(pricing),
         },
         prior ? 'put' : 'post',
+        opened,
       );
-      toast.success(t('Invoice draft saved'));
+      savedToast(invoice, t('Invoice draft saved'));
       navigate(
         (prior?.rental ? '/rental-invoices/' : '/invoices/') + invoice.id,
       );

@@ -1,3 +1,4 @@
+import { savedToast } from '@/components/common/savedToast';
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
 import { getLanguage } from '@/i18n/language';
@@ -14,7 +15,6 @@ import {
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import {
   Badge,
   Dialog,
@@ -516,13 +516,20 @@ export function CatalogPage({
                             )}
                           </Link>
                         ) : (
-                          cell(
-                            record[key],
-                            key,
-                            String(
-                              record.currency ?? settings?.currency ?? 'INR',
-                            ),
-                          )
+                          <>
+                            {cell(
+                              record[key],
+                              key,
+                              String(
+                                record.currency ?? settings?.currency ?? 'INR',
+                              ),
+                            )}
+                            {index === 0 &&
+                              (record.sync === 'pending' ||
+                                record.sync === 'attention') && (
+                                <SyncTag state={record.sync} />
+                              )}
+                          </>
                         )}
                       </td>
                     ))}
@@ -530,8 +537,6 @@ export function CatalogPage({
                       <td>
                         <button
                           className="icon-button"
-                          // Editable once the server has the record.
-                          disabled={Boolean(record.sync)}
                           aria-label={t(
                             'Edit {0} {1}',
                             t(config.singular),
@@ -541,24 +546,21 @@ export function CatalogPage({
                         >
                           <Pencil size={16} />
                         </button>
-                        {!record.sync && (
-                          <DeleteButton
-                            path={`/${endpoint(entity)}/${record.id}`}
-                            name={String(
-                              record.name ??
-                                record.number ??
-                                record.description,
-                            )}
-                            onDeleted={() => {
-                              // Not left on an empty last page.
-                              if (data.data?.items.length === 1)
-                                setFilters({ ...filters, page: 1 });
-                              data.reload();
-                              report.reload();
-                              todayExpenses.reload();
-                            }}
-                          />
-                        )}
+                        <DeleteButton
+                          path={`/${endpoint(entity)}/${record.id}`}
+                          record={record}
+                          name={String(
+                            record.name ?? record.number ?? record.description,
+                          )}
+                          onDeleted={() => {
+                            // Not left on an empty last page.
+                            if (data.data?.items.length === 1)
+                              setFilters({ ...filters, page: 1 });
+                            data.reload();
+                            report.reload();
+                            todayExpenses.reload();
+                          }}
+                        />
                       </td>
                     )}
                   </tr>
@@ -640,6 +642,7 @@ export function CatalogEditor({
       ? [...config.fields, customerKind]
       : config.fields;
   const userId = useAppSelector((state) => state.session.account?.id);
+  const [opened] = useState(record ?? undefined);
   const draftKey = record ? null : `${userId}:${entity}`;
   const [blank] = useState<Values>(() =>
     Object.fromEntries(
@@ -757,7 +760,7 @@ export function CatalogEditor({
     setPending(true);
     setError('');
     try {
-      await save(
+      const saved = await save(
         '/' + endpoint(entity) + (record ? '/' + record.id : ''),
         people
           ? record
@@ -765,8 +768,10 @@ export function CatalogEditor({
             : { ...values, kind: config.singular }
           : values,
         record ? 'put' : 'post',
+        opened,
       );
-      toast.success(
+      savedToast(
+        saved,
         t(record ? '{0} updated' : '{0} created', labelize(config.singular)),
       );
       if (draftKey) drafts.delete(draftKey);

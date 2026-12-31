@@ -3,13 +3,19 @@ import {
   CancellationBadge,
   CancellationTotals,
 } from '@/components/tables/CancellationTotals';
+import { SyncTag } from '@/components/common/SyncTag';
 import { demoMode } from '@/services/demoMode';
+import {
+  getConnection,
+  subscribeConnection,
+} from '@/services/offline/connection';
+import { printOnDevice } from '@/services/offline/print';
 import { printDemoInvoice } from '@/services/demoPrint';
 import { useTranslation } from '@/i18n/useLanguage';
 import { currency, displayDate, rentalPeriod } from '@/utils/format';
 import { Download, FileText, Pencil, Plus, Printer } from 'lucide-react';
-import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import type { FormEvent, MouseEvent } from 'react';
 import {
   Link,
   Navigate,
@@ -49,6 +55,7 @@ export function InvoiceDetail() {
     (state) => state.session.account?.role === 'admin',
   );
   const result = useQuery<Invoice>('/invoices/' + id);
+  const { online } = useSyncExternalStore(subscribeConnection, getConnection);
   const [dialog, setDialog] = useState<'payment' | 'cancel' | 'issue' | null>(
     null,
   );
@@ -63,9 +70,21 @@ export function InvoiceDetail() {
       />
     );
   const invoice = result.data;
+  // Made on this device; the server does not have it yet.
+  const unsent = invoice.id.startsWith('offline-');
+  // The server makes the PDF, so without it the browser prints instead.
+  const onDevice = !demoMode && (!online || Boolean(invoice.sync));
+  function printHere(event: MouseEvent, proforma = false) {
+    if (!onDevice) return;
+    event.preventDefault();
+    printOnDevice(invoice, proforma).catch((cause: unknown) =>
+      toast.error(t(errorMessage(cause))),
+    );
+  }
   const list = invoice.rental ? '/rental-invoices' : '/invoices';
   // Keeps the right menu item highlighted, whichever link was followed.
-  if (!pathname.startsWith(list + '/'))
+  // An invoice made offline also gets its real address once it has synced.
+  if (!pathname.startsWith(list + '/') || invoice.id !== id)
     return <Navigate to={`${list}/${invoice.id}`} replace />;
   function close() {
     setError('');
@@ -78,14 +97,30 @@ export function InvoiceDetail() {
     const cancel = dialog === 'cancel';
     const input = cancel
       ? Object.fromEntries(new FormData(event.currentTarget))
-      : {};
+      : {
+          booking_id: invoice.booking_id ?? undefined,
+          expected_total: Number(invoice.total).toFixed(2),
+          ...(unsent ? { issue: true } : {}),
+        };
     try {
-      await save(
-        '/invoices/' + invoice.id + (cancel ? '/cancel' : '/issue'),
+      const saved = await save<Invoice>(
+        unsent && !cancel
+          ? '/invoices/from-booking'
+          : '/invoices/' + invoice.id + (cancel ? '/cancel' : '/issue'),
         input,
       );
       if (cancel) clearDraft('cancel-invoice:' + invoice.id);
-      toast.success(cancel ? t('Invoice cancelled') : t('Invoice issued'));
+      toast.success(
+        saved.sync
+          ? t(
+              cancel
+                ? 'Saved on this device. It will sync when the server is reached.'
+                : 'Saved on this device. The invoice number comes when it syncs.',
+            )
+          : cancel
+            ? t('Invoice cancelled')
+            : t('Invoice issued'),
+      );
       close();
       result.reload();
     } catch (cause) {
@@ -113,7 +148,10 @@ export function InvoiceDetail() {
   return (
     <>
       <PageTitle
-        title={invoice.number ?? t('Draft invoice')}
+        title={
+          invoice.number ??
+          t(invoice.status === 'issued' ? 'Number after sync' : 'Draft invoice')
+        }
         back={list}
         description={`${invoice.customer.name} · ${displayDate(invoice.invoice_day)}`}
         actions={
@@ -141,13 +179,15 @@ export function InvoiceDetail() {
                 <Pencil size={16} /> {t('Edit draft')}
               </Link>
             )}
-            <button
-              className="button secondary"
-              disabled={pending}
-              onClick={() => void downloadInvoice()}
-            >
-              <Download size={16} /> PDF
-            </button>
+            {!onDevice && (
+              <button
+                className="button secondary"
+                disabled={pending}
+                onClick={() => void downloadInvoice()}
+              >
+                <Download size={16} /> PDF
+              </button>
+            )}
             {demoMode ? (
               <button
                 type="button"
@@ -160,6 +200,7 @@ export function InvoiceDetail() {
               <a
                 className="button secondary"
                 href={api.getUri({ url: pdfPath, params: { inline: true } })}
+                onClick={(event) => printHere(event)}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -177,6 +218,7 @@ export function InvoiceDetail() {
                     url: pdfPath,
                     params: { inline: true, proforma: true },
                   })}
+                  onClick={(event) => printHere(event, true)}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -206,6 +248,18 @@ export function InvoiceDetail() {
           </>
         }
       />
+      {invoice.sync && (
+        <p className="notice mb-3" role="status">
+          <SyncTag state={invoice.sync} />{' '}
+          {t(
+            invoice.sync === 'attention'
+              ? 'The server did not accept the change. Open the sync list in the header to fix or discard it.'
+              : invoice.status === 'issued' && !invoice.number
+                ? 'Issued on this device. The official number comes when it syncs. Until then, print it as a provisional copy.'
+                : 'This device still has to send changes to this invoice. Receipt numbers appear once they sync.',
+          )}
+        </p>
+      )}
       <div className="details-grid">
         <div className="details-column">
           <section className="panel">
@@ -349,9 +403,10 @@ export function InvoiceDetail() {
                     {t('Cancel invoice')}
                   </button>
                 )}
-                {!invoice.number && (
+                {!invoice.number && invoice.status !== 'issued' && (
                   <DeleteButton
                     path={'/invoices/' + invoice.id}
+                    record={invoice}
                     name={t('Draft invoice')}
                     label="Delete draft"
                     onDeleted={() => navigate(list, { replace: true })}
@@ -364,8 +419,10 @@ export function InvoiceDetail() {
       </div>
       {dialog === 'payment' && settings && (
         <RecordPayment
-          parentId={invoice.id}
-          parentType="invoice"
+          // A booking and its invoice share their payments.
+          parentId={invoice.booking_id ?? invoice.id}
+          parentType={invoice.booking_id ? 'booking' : 'invoice'}
+          payments={invoice.payments}
           amountDue={invoice.balance}
           code={invoice.currency}
           methods={settings.payment_methods}

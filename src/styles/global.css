@@ -1644,6 +1644,29 @@ textarea {
   border-bottom: 1px solid #0001;
   padding-bottom: 0.75rem;
 }
+.clash {
+  display: grid;
+  flex-basis: 100%;
+  gap: 0.5rem;
+  border-radius: 8px;
+  padding: 0.75rem;
+  background: #fdf6e7;
+}
+.clash ul {
+  display: grid;
+  gap: 0.25rem;
+}
+.sync-list .clash li {
+  display: block;
+  border: 0;
+  padding: 0;
+}
+.clash td,
+.clash th {
+  vertical-align: top;
+  text-align: left;
+  white-space: normal;
+}
 .sync-list small {
   display: block;
   opacity: 0.7;

@@ -1,3 +1,4 @@
+import { savedToast } from '@/components/common/savedToast';
 import { useTranslation } from '@/i18n/useLanguage';
 import { SampleFillButton } from '@/components/forms/SampleFillButton';
 import { findSampleCustomer, sampleCustomer } from '@/utils/sampleData';
@@ -6,7 +7,6 @@ import { BedDouble, Plus, Theater, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import { CustomerPicker } from '@/components/forms/CustomerPicker';
 import { pricingPayload } from '@/utils/pricing';
 import {
@@ -75,7 +75,7 @@ function BookingForm({
   );
   const [selected, setSelected] = useState<Customer>();
   // The version this form started from, even if the record reloads meanwhile.
-  const [baseVersion] = useState(prior?.updated_at);
+  const [opened] = useState(prior);
   const [customerDraft, setCustomerDraft] = useState<typeof sampleCustomer>();
   const [details, setDetails] = useState({
     customer_id: preselectedId,
@@ -238,7 +238,6 @@ function BookingForm({
         prior ? '/bookings/' + prior.id : '/bookings',
         {
           ...details,
-          base_updated_at: baseVersion,
           lodging_guests: isCombined ? details.lodging_guests : undefined,
           ...pricingPayload({
             package_price: hasPackage ? packagePrice : '',
@@ -249,14 +248,9 @@ function BookingForm({
           items,
         },
         prior ? 'put' : 'post',
+        opened,
       );
-      toast.success(
-        result.sync
-          ? t('Saved on this device. It will sync when the server is reached.')
-          : prior
-            ? t('Booking updated')
-            : t('Booking created'),
-      );
+      savedToast(result, prior ? t('Booking updated') : t('Booking created'));
       navigate(
         '/bookings/' +
           result.id +

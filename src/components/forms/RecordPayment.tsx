@@ -1,8 +1,8 @@
+import { savedToast } from '@/components/common/savedToast';
 import { useTranslation } from '@/i18n/useLanguage';
 import { currency, labelize } from '@/utils/format';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import toast from 'react-hot-toast';
 import { Dialog, Field } from '@/components/ui/Workspace';
 import { errorMessage, save } from '@/services/api';
 import { clearDraft } from '@/services/formDrafts';
@@ -11,6 +11,7 @@ import type { Payment } from '@/types/workspace';
 export function RecordPayment({
   parentId,
   parentType,
+  payments,
   amountDue,
   code,
   methods,
@@ -20,6 +21,8 @@ export function RecordPayment({
 }: {
   parentId: string;
   parentType: 'booking' | 'invoice';
+  /** The payments shown, so one that others record meanwhile is noticed. */
+  payments: Payment[];
   amountDue: string | number;
   code: string;
   methods: string[];
@@ -30,6 +33,7 @@ export function RecordPayment({
   const t = useTranslation();
   // Kept with the draft, so trying again after a lost reply records it once.
   const [requestId] = useState(() => crypto.randomUUID());
+  const [known] = useState(() => payments.map(({ id }) => id));
   const draftKey = `payment:${parentId}:${deposit}`;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
@@ -44,14 +48,12 @@ export function RecordPayment({
         parent_id: parentId,
         parent_type: parentType,
         kind: deposit ? 'deposit' : 'payment',
+        known,
       });
       clearDraft(draftKey);
-      toast.success(
-        saved.sync
-          ? t('Saved on this device. It will sync when the server is reached.')
-          : deposit
-            ? t('Security deposit recorded')
-            : t('Payment recorded'),
+      savedToast(
+        saved,
+        deposit ? t('Security deposit recorded') : t('Payment recorded'),
       );
       onSaved();
     } catch (cause) {
@@ -137,6 +139,7 @@ export function RefundPayment({
   const [requestId] = useState(() => crypto.randomUUID());
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [opened] = useState(payment);
   const draftKey = 'refund:' + payment.id;
   const available = Number(payment.refundable_amount ?? payment.net);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -145,11 +148,14 @@ export function RefundPayment({
     setError('');
     const payload = Object.fromEntries(new FormData(event.currentTarget));
     try {
-      await save('/payments/' + payment.id + '/refunds', {
-        ...payload,
-      });
+      const saved = await save(
+        '/payments/' + payment.id + '/refunds',
+        payload,
+        'post',
+        opened,
+      );
       clearDraft(draftKey);
-      toast.success(t('Refund recorded'));
+      savedToast(saved, t('Refund recorded'));
       onSaved();
     } catch (cause) {
       setError(errorMessage(cause));
@@ -178,7 +184,7 @@ export function RefundPayment({
     >
       <input type="hidden" name="request_id" defaultValue={requestId} />
       <p className="notice">
-        {t('Available to refund on')} {payment.receipt_number}{' '}
+        {t('Available to refund on')} {payment.receipt_number || t('Payment')}{' '}
         {currency(available, payment.currency)}
       </p>
       <div className="input-grid">

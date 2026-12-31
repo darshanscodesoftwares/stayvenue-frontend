@@ -1,3 +1,4 @@
+import { savedToast } from '@/components/common/savedToast';
 import { demoMode } from '@/services/demoMode';
 import {
   defaultInvoiceFooter,
@@ -8,7 +9,6 @@ import { SampleFillButton } from '@/components/forms/SampleFillButton';
 import { Save, Upload } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import toast from 'react-hot-toast';
 import {
   ErrorState,
   Field,
@@ -42,20 +42,30 @@ function SettingsForm({
   onSaved: () => void;
 }) {
   const t = useTranslation();
-  const [settings, setSettings] = useState(() => ({
-    ...initial,
-    invoice_footer: initial.invoice_footer.trim()
-      ? initial.invoice_footer
+  const filled = (saved: Settings) => ({
+    ...saved,
+    invoice_footer: saved.invoice_footer.trim()
+      ? saved.invoice_footer
       : defaultInvoiceFooter,
-  }));
+  });
+  const [settings, setSettings] = useState(() => filled(initial));
+  // The saved details this form is based on. Typing is never replaced.
+  const [opened, setOpened] = useState(initial);
+  const [typed, setTyped] = useState(false);
+  if (initial !== opened && !typed) {
+    setOpened(initial);
+    setSettings(filled(initial));
+  }
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [logoError, setLogoError] = useState('');
   function change<K extends keyof Settings>(key: K, value: Settings[K]) {
+    setTyped(true);
     setSettings((prior) => ({ ...prior, [key]: value }));
   }
   function fillSample() {
     setError('');
+    setTyped(true);
     setSettings((prior) => ({
       ...prior,
       ...invoiceBusinessDetails,
@@ -100,10 +110,16 @@ function SettingsForm({
     try {
       const { cancellation_policy, ...businessDetails } = settings;
       void cancellation_policy;
-      const next = await save<Settings>('/settings', businessDetails, 'put');
-      setSettings(next);
+      const next = await save<Settings>(
+        '/settings',
+        businessDetails,
+        'put',
+        opened,
+      );
+      setSettings(filled(next));
+      setTyped(false);
       onSaved();
-      toast.success(t('Business settings saved'));
+      savedToast(next, t('Business settings saved'));
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {

@@ -61,6 +61,20 @@ export const writeCache = (path: string, data: unknown) =>
     store.put({ path, data, savedAt: Date.now() } satisfies Cached),
   ).catch(() => undefined);
 
+/** Single records under an address, saved after a given time. */
+export async function cachedSince<T>(prefix: string, since: number) {
+  const range = IDBKeyRange.bound(prefix, prefix + '\uffff');
+  const found = await run<Cached[]>('cache', 'readonly', (store) =>
+    store.getAll(range),
+  ).catch(() => []);
+  return found
+    .filter(
+      ({ path, savedAt }) =>
+        savedAt > since && /^\/[a-z]+\/[0-9a-f-]{36}$/.test(path),
+    )
+    .map(({ data }) => data as T);
+}
+
 export const deleteCache = (path: string) =>
   run('cache', 'readwrite', (store) => store.delete(path)).catch(
     () => undefined,

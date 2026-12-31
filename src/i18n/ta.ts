@@ -72,8 +72,25 @@ export const tamil: Readonly<Record<string, string>> = {
   'rental of {0}': '{0} வாடகை',
   'Are you sure you want to delete this? It cannot be undone.':
     'இதை நிச்சயமாக நீக்க வேண்டுமா? இதைத் திரும்பப் பெற முடியாது.',
-  'You are offline. Deleting needs the internet.':
-    'இணைய இணைப்பு இல்லை. நீக்க இணையம் தேவை.',
+  '{0} deleted on this device. It will sync when the server is reached.':
+    '{0} இந்தச் சாதனத்தில் நீக்கப்பட்டது. சேவையகத்துடன் இணைந்ததும் ஒத்திசைக்கப்படும்.',
+  Delete: 'நீக்கு',
+  'Delete payment': 'கட்டணப் பதிவை நீக்கு',
+  'Signing in, new staff logins and passwords need the internet.':
+    'உள்நுழைவு, புதிய பணியாளர் கணக்குகள் மற்றும் கடவுச்சொற்களுக்கு இணையம் தேவை.',
+  'The server could not be reached. Press the button again to print it from this device.':
+    'சேவையகத்தை அணுக முடியவில்லை. இந்தச் சாதனத்திலிருந்து அச்சிட மீண்டும் பொத்தானை அழுத்தவும்.',
+  'Choose at least one room or venue.':
+    'குறைந்தது ஒரு அறை அல்லது அரங்கைத் தேர்ந்தெடுக்கவும்.',
+  'This booking already has an issued invoice.':
+    'இந்த முன்பதிவுக்கு ஏற்கனவே விலைப்பட்டியல் வழங்கப்பட்டுள்ளது.',
+  'Allow pop-ups to print the invoice.': 'அச்சிட, பாப்-அப் சாளரங்களை அனுமதிக்கவும்.',
+  'The cancellation amount changed. Reopen the review.':
+    'ரத்து தொகை மாறியுள்ளது. மீண்டும் திறந்து சரிபார்க்கவும்.',
+  'The end date must be on or after the start date':
+    'முடிவுத் தேதி தொடக்கத் தேதியன்றோ அதற்குப் பிறகோ இருக்க வேண்டும்',
+  'This rental has no bill to create for that month.':
+    'அந்த மாதத்திற்கு இந்த வாடகைக்கு உருவாக்க பில் எதுவும் இல்லை.',
   'They are signed out and can no longer sign in.':
     'அவர்கள் வெளியேற்றப்படுவார்கள்; மீண்டும் உள்நுழைய முடியாது.',
   'The balance goes back up. This only removes the entry; no money moves.':
@@ -449,6 +466,17 @@ export const tamil: Readonly<Record<string, string>> = {
   'Invoice issued': 'விலைப்பட்டியல் வழங்கப்பட்டது',
   'Edit draft': 'வரைவைத் திருத்து',
   Print: 'அச்சிடு',
+  'Number after sync': 'ஒத்திசைத்த பின் எண்',
+  'Saved on this device. The invoice number comes when it syncs.':
+    'இந்தச் சாதனத்தில் சேமிக்கப்பட்டது. ஒத்திசைக்கும்போது விலைப்பட்டியல் எண் வரும்.',
+  'Issued on this device. The official number comes when it syncs. Until then, print it as a provisional copy.':
+    'இந்தச் சாதனத்தில் வழங்கப்பட்டது. ஒத்திசைக்கும்போது அதிகாரப்பூர்வ எண் வரும். அதுவரை தற்காலிக நகலாக அச்சிடவும்.',
+  'This device still has to send changes to this invoice. Receipt numbers appear once they sync.':
+    'இந்த விலைப்பட்டியலின் மாற்றங்கள் இன்னும் அனுப்பப்படவில்லை. ஒத்திசைத்த பின் ரசீது எண்கள் தோன்றும்.',
+  'The charges changed after this invoice was made offline. Discard it, check the booking or bill, and issue it again.':
+    'இணையமின்றி உருவாக்கிய பின் கட்டணங்கள் மாறியுள்ளன. இதை நீக்கி, சரிபார்த்து மீண்டும் வழங்கவும்.',
+  'This invoice is no longer on this device.':
+    'இந்த விலைப்பட்டியல் இந்தச் சாதனத்தில் இல்லை.',
   Proforma: 'உத்தேச விலைப்பட்டியல்',
   'Issue invoice': 'விலைப்பட்டியலை வழங்கு',
   'Itemized charges': 'தனித்தனிக் கட்டணங்கள்',
@@ -817,8 +845,6 @@ export const tamil: Readonly<Record<string, string>> = {
   'Showing data saved {0}': '{0} அன்று சேமித்த தரவு காட்டப்படுகிறது',
   'This is not saved for offline use.':
     'இது இணைப்பின்றி பயன்படுத்த சேமிக்கப்படவில்லை.',
-  'You are offline. This cannot be saved yet.':
-    'நீங்கள் இணைப்பில் இல்லை. இதை இப்போது சேமிக்க முடியாது.',
   'The server could not be reached. Check whether your change was saved before trying again.':
     'சேவையகத்தை அணுக முடியவில்லை. மீண்டும் முயற்சிக்கும் முன் உங்கள் மாற்றம் சேமிக்கப்பட்டதா எனச் சரிபார்க்கவும்.',
   'Saved on this device. It will sync when the server is reached.':
@@ -855,4 +881,75 @@ export const tamil: Readonly<Record<string, string>> = {
     'தேர்ந்த அறைகளுக்கு விருந்தினர்கள் அதிகம்.',
   'Someone else changed this booking. Open the latest version and make your change again.':
     'வேறொருவர் இந்த முன்பதிவை மாற்றியுள்ளார். புதிய பதிப்பைத் திறந்து மீண்டும் மாற்றவும்.',
+  'Already recorded here:': 'இங்கே ஏற்கனவே பதிவானவை:',
+  'Already saved': 'ஏற்கனவே சேமித்தது',
+  'Your change': 'உங்கள் மாற்றம்',
+  'When you saw it': 'நீங்கள் பார்த்தபோது',
+  'Saved now': 'இப்போது உள்ளது',
+  'Checking what is saved…': 'சேமிக்கப்பட்டதைச் சரிபார்க்கிறது…',
+  'Please check before this is saved': 'சேமிக்கும் முன் சரிபார்க்கவும்',
+  'Is this the same payment, or a separate one?':
+    'இது அதே கட்டணமா, அல்லது வேறொன்றா?',
+  'Same payment, remove mine': 'அதே கட்டணம், என்னுடையதை நீக்கு',
+  'Separate payment, record mine too': 'வேறு கட்டணம், என்னுடையதையும் பதிவுசெய்',
+  'Same refund, remove mine': 'அதே திருப்புத்தொகை, என்னுடையதை நீக்கு',
+  'Separate refund, record mine too':
+    'வேறு திருப்புத்தொகை, என்னுடையதையும் பதிவுசெய்',
+  'Keep it': 'வைத்திரு',
+  'Delete anyway': 'இருந்தாலும் நீக்கு',
+  'Keep the booking': 'முன்பதிவை வைத்திரு',
+  'Cancel it anyway': 'இருந்தாலும் ரத்து செய்',
+  'Keep what is saved': 'சேமித்ததை வைத்திரு',
+  'Use my change': 'என் மாற்றத்தைப் பயன்படுத்து',
+  'Last saved by {0}, {1}.': 'கடைசியாகச் சேமித்தவர் {0}, {1}.',
+  'Last saved automatically, {0}.': 'கடைசியாகத் தானாகச் சேமிக்கப்பட்டது, {0}.',
+  'They also changed: {0}. That stays either way.':
+    'அவர்கள் மாற்றிய மற்றவை: {0}. அவை அப்படியே இருக்கும்.',
+  'Someone else deleted this in the meantime.':
+    'இதற்கிடையில் வேறொருவர் இதை நீக்கிவிட்டார்.',
+  'Someone new': 'புதிய நபர்',
+  'Someone else changed this in the meantime. Check what is saved now before you go on.':
+    'இதற்கிடையில் வேறொருவர் இதை மாற்றியுள்ளார். தொடரும் முன் இப்போது உள்ளதைச் சரிபார்க்கவும்.',
+  'Another payment was recorded here in the meantime. Check that this is not the same one.':
+    'இதற்கிடையில் இங்கே வேறொரு கட்டணம் பதிவாகியுள்ளது. இது அதே கட்டணம் இல்லை என உறுதிசெய்யவும்.',
+  'Another refund was recorded on this payment in the meantime. Check it before you go on.':
+    'இதற்கிடையில் இந்தக் கட்டணத்தில் வேறொரு திருப்புத்தொகை பதிவாகியுள்ளது. தொடரும் முன் சரிபார்க்கவும்.',
+  'Number or name': 'எண் அல்லது பெயர்',
+  Price: 'விலை',
+  'Start date': 'தொடக்கத் தேதி',
+  'End date': 'முடிவுத் தேதி',
+  'Monthly rent': 'மாத வாடகை',
+  'Monthly maintenance': 'மாதப் பராமரிப்பு',
+  'Rooms, venue and services': 'அறைகள், அரங்கு, சேவைகள்',
+  'Free cancellation · Hours': 'இலவச ரத்து · மணிநேரம்',
+  'Free cancellation · Fee (%)': 'இலவச ரத்து · கட்டணம் (%)',
+  'Before arrival · Fee (%)': 'வருகைக்கு முன் · கட்டணம் (%)',
+  'Late cancellation · Hours': 'தாமத ரத்து · மணிநேரம்',
+  'Late cancellation · Fee (%)': 'தாமத ரத்து · கட்டணம் (%)',
+  'After arrival · Fee (%)': 'வருகைக்குப் பின் · கட்டணம் (%)',
+  'No-show · Hours': 'வராதவர் · மணிநேரம்',
+  'No-show · Fee (%)': 'வராதவர் · கட்டணம் (%)',
+  'Cancelled by SRC · Fee (%)': 'SRC ரத்து செய்தது · கட்டணம் (%)',
+  Area: 'பரப்பளவு',
+  'Bank Details': 'வங்கி விவரங்கள்',
+  'Booking Prefix': 'முன்பதிவு முன்னொட்டு',
+  'Business Type': 'வணிக வகை',
+  'Check In': 'செக்-இன்',
+  'Check Out': 'செக்-அவுட்',
+  'Discount Type': 'தள்ளுபடி வகை',
+  'Discount Value': 'தள்ளுபடி மதிப்பு',
+  'Event Name': 'நிகழ்வின் பெயர்',
+  'Event Type': 'நிகழ்வு வகை',
+  'Expense Date': 'செலவுத் தேதி',
+  'Invoice Date': 'விலைப்பட்டியல் தேதி',
+  'Invoice Footer': 'விலைப்பட்டியல் அடிக்குறிப்பு',
+  'Invoice Prefix': 'விலைப்பட்டியல் முன்னொட்டு',
+  'Rental Invoice Prefix': 'வாடகை விலைப்பட்டியல் முன்னொட்டு',
+  'Lodging Guests': 'தங்கும் விருந்தினர்கள்',
+  Logo: 'லோகோ',
+  'Package Price': 'தொகுப்பு விலை',
+  'Payment Methods': 'கட்டண முறைகள்',
+  'Tax Rate': 'வரி விகிதம்',
+  Timezone: 'நேர மண்டலம்',
+  Charges: 'கட்டணங்கள்',
 };

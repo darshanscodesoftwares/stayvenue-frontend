@@ -34,7 +34,7 @@ import {
   getConnection,
   subscribeConnection,
 } from '@/services/offline/connection';
-import { prefetch } from '@/services/offline/prefetch';
+import { refresh } from '@/services/offline/snapshot';
 import { clearLocalData, deferLogout } from '@/services/offline/session';
 import { SyncButton } from '@/components/common/SyncPanel';
 import { myEntries, reloadOutbox } from '@/services/offline/outbox';
@@ -111,8 +111,14 @@ export function WorkspaceLayout({ appName }: { appName: string }) {
   useEffect(() => {
     if (demoMode || !online) return;
     const run = () => void sync();
-    void sync().then(() => prefetch());
-    const timer = window.setInterval(run, 30_000);
+    // Everything is copied to this device, so it is there when the
+    // connection drops. Later loads bring only what changed.
+    const copy = () => void sync().then(() => refresh(5 * 60_000));
+    copy();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') copy();
+      else run();
+    }, 30_000);
     // A queued change made while online is sent straight away.
     window.addEventListener('src:changed', run);
     return () => {

@@ -25,6 +25,7 @@ export type Settings = {
   payment_methods: string[];
   invoice_footer: string;
   cancellation_policy: string;
+  updated_at?: string;
   today: string;
 };
 export type RecordData = { id: string } & Record<string, unknown>;
@@ -61,6 +62,7 @@ export type BookingStatus =
 export type Kind = 'lodging' | 'venue' | 'service' | 'rent';
 export type Payment = {
   id: string;
+  booking_id?: string | null;
   request_id?: string;
   /** Set while only this device has it. */
   sync?: 'pending' | 'attention';
@@ -116,6 +118,8 @@ export type Item = {
   service_id?: string;
   start?: string;
   end?: string;
+  /** False once a cancelled booking has freed the room or venue. */
+  reserved?: boolean;
 };
 export type Booking = Financials & {
   id: string;
@@ -150,10 +154,13 @@ export type Booking = Financials & {
 };
 export type Invoice = Financials & {
   id: string;
+  /** Set while this device still has changes to send. */
+  sync?: 'pending' | 'attention';
   number: string | null;
   booking_id: string | null;
   booking_reference: string | null;
   rental?: {
+    lease_id?: string;
     shop: string;
     month: string;
     month_label: string;
@@ -169,6 +176,8 @@ export type Invoice = Financials & {
   customer_id: string;
   customer_name: string;
   invoice_day: string;
+  created_at?: string;
+  updated_at?: string;
   status: 'draft' | 'issued' | 'cancelled';
   cancelled_reason: string;
   items: Item[];

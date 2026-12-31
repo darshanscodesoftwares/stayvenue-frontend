@@ -18,7 +18,9 @@ import {
 } from '@/components/ui/Workspace';
 import { useAppSelector } from '@/hooks/store';
 import { useQuery } from '@/hooks/useQuery';
-import { download, errorMessage, query } from '@/services/api';
+import { download, errorMessage, isUnreachable, query } from '@/services/api';
+import { getConnection } from '@/services/offline/connection';
+import { printReceipt } from '@/services/offline/print';
 import type { Page, Payment } from '@/types/workspace';
 
 export function PaymentsTable({
@@ -41,6 +43,13 @@ export function PaymentsTable({
   const [refund, setRefund] = useState<Payment | null>(null);
   const [downloading, setDownloading] = useState('');
   async function receipt(item: Payment) {
+    // The server makes the PDF, so without it the browser prints instead.
+    if (item.sync || !getConnection().online) {
+      printReceipt(item.id).catch((cause: unknown) =>
+        toast.error(t(errorMessage(cause))),
+      );
+      return;
+    }
     setDownloading(item.id);
     try {
       await download(
@@ -48,7 +57,13 @@ export function PaymentsTable({
         item.receipt_number.replaceAll('/', '-') + '.pdf',
       );
     } catch (cause) {
-      toast.error(t(errorMessage(cause)));
+      toast.error(
+        t(
+          isUnreachable(cause)
+            ? 'The server could not be reached. Press the button again to print it from this device.'
+            : errorMessage(cause),
+        ),
+      );
     } finally {
       setDownloading('');
     }
@@ -72,58 +87,53 @@ export function PaymentsTable({
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    {item.sync ? (
-                      <SyncTag state={item.sync} />
-                    ) : (
+              {items.map((item) => {
+                const receiptName = item.receipt_number || t('Payment');
+                return (
+                  <tr key={item.id}>
+                    <td>
                       <strong>{item.receipt_number}</strong>
-                    )}
-                    {item.target_reference && (
-                      <small className="block text-muted">
-                        {item.target_reference}
-                      </small>
-                    )}
-                  </td>
-                  {showCustomer && <td>{item.customer_name}</td>}
-                  <td>
-                    <Badge value={item.kind ?? 'payment'} />
-                  </td>
-                  <td>{labelize(item.method)}</td>
-                  <td>{currency(item.amount, item.currency)}</td>
-                  <td>{currency(item.refunded, item.currency)}</td>
-                  <td>{displayDate(item.received_at)}</td>
-                  <td>
-                    <div className="row-actions">
-                      {!demoMode && !item.sync && (
-                        <button
-                          className="icon-button"
-                          aria-label={t(
-                            'Download receipt {0}',
-                            item.receipt_number,
-                          )}
-                          onClick={() => void receipt(item)}
-                          disabled={downloading === item.id}
-                        >
-                          <Download size={16} />
-                        </button>
+                      {item.sync && <SyncTag state={item.sync} />}
+                      {item.target_reference && (
+                        <small className="block text-muted">
+                          {item.target_reference}
+                        </small>
                       )}
-                      {admin &&
-                        !item.sync &&
-                        Number(item.refundable_amount ?? item.net) > 0 && (
+                    </td>
+                    {showCustomer && <td>{item.customer_name}</td>}
+                    <td>
+                      <Badge value={item.kind ?? 'payment'} />
+                    </td>
+                    <td>{labelize(item.method)}</td>
+                    <td>{currency(item.amount, item.currency)}</td>
+                    <td>{currency(item.refunded, item.currency)}</td>
+                    <td>{displayDate(item.received_at)}</td>
+                    <td>
+                      <div className="row-actions">
+                        {!demoMode && (
                           <button
                             className="icon-button"
-                            aria-label={t('Refund {0}', item.receipt_number)}
-                            onClick={() => setRefund(item)}
+                            aria-label={t('Download receipt {0}', receiptName)}
+                            onClick={() => void receipt(item)}
+                            disabled={downloading === item.id}
                           >
-                            <RotateCcw size={16} />
+                            <Download size={16} />
                           </button>
                         )}
-                      {!item.sync && (
+                        {admin &&
+                          Number(item.refundable_amount ?? item.net) > 0 && (
+                            <button
+                              className="icon-button"
+                              aria-label={t('Refund {0}', receiptName)}
+                              onClick={() => setRefund(item)}
+                            >
+                              <RotateCcw size={16} />
+                            </button>
+                          )}
                         <DeleteButton
                           path={'/payments/' + item.id}
-                          name={item.receipt_number}
+                          record={item}
+                          name={receiptName}
                           note={
                             Number(item.refunded) > 0
                               ? 'The refunds recorded on it are deleted too, and the balance goes back up. This only removes the entry; no money moves.'
@@ -131,11 +141,11 @@ export function PaymentsTable({
                           }
                           onDeleted={afterChange}
                         />
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
