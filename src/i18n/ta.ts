@@ -955,4 +955,13 @@ export const tamil: Readonly<Record<string, string>> = {
   'A new version is ready. Save what you are typing, then update.':
     'புதிய பதிப்பு தயாராக உள்ளது. தட்டச்சு செய்வதைச் சேமித்த பின் புதுப்பிக்கவும்.',
   'Update now': 'இப்போது புதுப்பி',
+  'Next tenant': 'அடுத்த வாடகைதாரர்',
+  'Current tenant': 'தற்போதைய வாடகைதாரர்',
+  'Open tenant': 'வாடகைதாரரைத் திற',
+  'Shop details': 'கடை விவரங்கள்',
+  'Edit shop': 'கடையைத் திருத்து',
+  Bills: 'பில்கள்',
+  'No bills yet': 'பில்கள் இன்னும் இல்லை',
+  'All tenants of this shop': 'இந்தக் கடையின் அனைத்து வாடகைதாரர்கள்',
+  'Shop unavailable.': 'கடை கிடைக்கவில்லை.',
 };

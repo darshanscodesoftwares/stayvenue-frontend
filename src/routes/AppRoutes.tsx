@@ -72,6 +72,11 @@ const RentalsPage = lazy(() =>
     default: module.RentalsPage,
   })),
 );
+const ShopPage = lazy(() =>
+  import('@/features/rentals/ShopPage').then((module) => ({
+    default: module.ShopPage,
+  })),
+);
 const CustomerPage = lazy(() =>
   import('@/features/customers/CustomerPage').then((module) => ({
     default: module.CustomerPage,
@@ -207,6 +212,7 @@ export function AppRoutes({ appName }: { appName: string }) {
         <Route path="rental-invoices/:id" element={<InvoiceDetail />} />
         <Route path="rental-invoices/:id/edit" element={<InvoiceEditor />} />
         <Route path="rentals" element={<RentalsPage />} />
+        <Route path="rentals/shops/:id" element={<ShopPage />} />
         <Route path="payments" element={<PaymentsPage />} />
         <Route path="expenses" element={<CatalogPage entity="expenses" />} />
         <Route path="reports" element={<ReportsPage />} />

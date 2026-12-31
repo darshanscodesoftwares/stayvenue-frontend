@@ -141,6 +141,7 @@ export function answerFrom(world: World, path: string): unknown {
         ),
       );
     case 'rentals':
+      if (second === 'shops') return rentedShop(third!);
       return rentals(param('month') || settings.today.slice(0, 7));
     case 'customers':
       if (third === 'history') return history(second!);
@@ -389,6 +390,58 @@ export function answerFrom(world: World, path: string): unknown {
       items: rows.sort(
         (a, b) => compare(a.shop, b.shop) || compare(a.starts_on, b.starts_on),
       ),
+    };
+  }
+  function rentedShop(id: string) {
+    const shop = world.shops.find((entry) => entry.id === id);
+    if (!shop) return undefined;
+    const leases = world.leases.filter((lease) => lease.shop_id === id);
+    const own = new Set(leases.map((lease) => lease.id));
+    return {
+      currency: settings.currency,
+      today: settings.today,
+      shop,
+      rentals: sorted(leases, (lease) => lease.starts_on, true).map((lease) => {
+        const tenant = world.customers.find(
+          (person) => person.id === lease.customer_id,
+        );
+        return {
+          id: lease.id,
+          customer_id: lease.customer_id,
+          tenant: tenant?.name ?? '',
+          mobile: tenant?.mobile ?? '',
+          email: tenant?.email ?? '',
+          gstin: tenant?.gstin ?? '',
+          address: tenant?.address ?? '',
+          monthly_rent: lease.monthly_rent,
+          monthly_maintenance: lease.monthly_maintenance,
+          security_deposit: lease.security_deposit,
+          starts_on: lease.starts_on,
+          ends_on: lease.ends_on,
+        };
+      }),
+      bills: sorted(
+        world.invoices.filter((invoice) =>
+          own.has(invoice.rental?.lease_id ?? ''),
+        ),
+        (invoice) => invoice.rental!.month,
+        true,
+      )
+        .slice(0, 120)
+        .map((invoice) => ({
+          id: invoice.id,
+          number: invoice.number,
+          status: invoice.status,
+          payment_status: invoice.payment_status,
+          customer_name: invoice.customer_name,
+          month: invoice.rental!.month,
+          period_start: invoice.rental!.period_start ?? null,
+          period_end: invoice.rental!.period_end ?? null,
+          total: invoice.total,
+          paid: invoice.paid,
+          balance: invoice.balance,
+          sync: invoice.sync,
+        })),
     };
   }
   function history(id: string) {

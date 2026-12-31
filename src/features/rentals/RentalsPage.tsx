@@ -189,7 +189,12 @@ export function RentalsPage() {
                 {items.map((item) => (
                   <tr key={item.shop_id + (item.lease_id ?? '')}>
                     <td>
-                      <strong>{item.shop}</strong>
+                      <Link
+                        className="record-link"
+                        to={'/rentals/shops/' + item.shop_id}
+                      >
+                        {item.shop}
+                      </Link>
                       {item.sync && <SyncTag state={item.sync} />}
                       {item.business_type && (
                         <small className="block text-muted">
