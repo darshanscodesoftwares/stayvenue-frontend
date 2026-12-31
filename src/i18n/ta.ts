@@ -952,4 +952,7 @@ export const tamil: Readonly<Record<string, string>> = {
   'Tax Rate': 'வரி விகிதம்',
   Timezone: 'நேர மண்டலம்',
   Charges: 'கட்டணங்கள்',
+  'A new version is ready. Save what you are typing, then update.':
+    'புதிய பதிப்பு தயாராக உள்ளது. தட்டச்சு செய்வதைச் சேமித்த பின் புதுப்பிக்கவும்.',
+  'Update now': 'இப்போது புதுப்பி',
 };

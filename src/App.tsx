@@ -1,5 +1,6 @@
 import { useTranslation } from '@/i18n/useLanguage';
 import { Toaster } from 'react-hot-toast';
+import { UpdateNotice } from '@/components/common/UpdateNotice';
 import { env } from '@/config/env';
 import { AppRoutes } from '@/routes/AppRoutes';
 
@@ -25,6 +26,7 @@ export default function App() {
   return (
     <>
       <AppRoutes appName={env.data.VITE_APP_NAME} />
+      <UpdateNotice />
       <Toaster />
     </>
   );

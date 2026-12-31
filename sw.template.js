@@ -5,10 +5,16 @@ const cacheName = 'src-app-__VERSION__';
 const files = __FILES__;
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(files)));
+  event.waitUntil(
+    caches
+      .open(cacheName)
+      .then((cache) => cache.addAll(files))
+      .then(() => self.skipWaiting()),
+  );
 });
 
-// A new version takes over once every tab of the old one is closed.
+// A new version takes over at once, so opening the app offline never brings
+// an old one back. The version before it stays for tabs that still run it.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
@@ -17,6 +23,7 @@ self.addEventListener('activate', (event) => {
         Promise.all(
           keys
             .filter((key) => key.startsWith('src-app-') && key !== cacheName)
+            .slice(0, -1)
             .map((key) => caches.delete(key)),
         ),
       )
@@ -44,6 +51,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches
       .match(request, { cacheName, ignoreVary: true })
+      .then((saved) => saved ?? caches.match(request, { ignoreVary: true }))
       .then((saved) => saved ?? fetch(request)),
   );
 });

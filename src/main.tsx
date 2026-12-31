@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import App from '@/App';
 import { ErrorBoundary } from '@/components/common/ErrorBoundary';
+import { watchForUpdates } from '@/services/appUpdate';
 import { store } from '@/store';
 import '@/styles/global.css';
 
@@ -13,8 +14,7 @@ if (!root) {
   throw new Error('Missing application root element');
 }
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator)
-  void navigator.serviceWorker.register('/sw.js');
+if (import.meta.env.PROD && 'serviceWorker' in navigator) watchForUpdates();
 
 createRoot(root).render(
   <StrictMode>
