@@ -1,6 +1,6 @@
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { useTranslation } from '@/i18n/useLanguage';
-import { currency, displayDate, labelize, monthLabel } from '@/utils/format';
+import { currency, displayDate, labelize, rentalPeriod } from '@/utils/format';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -138,7 +138,7 @@ export function InvoiceList({ rental = false }: { rental?: boolean }) {
                           {invoice.shop}
                           {invoice.rental_month && (
                             <small className="block text-muted">
-                              {monthLabel(invoice.rental_month)}
+                              {rentalPeriod(invoice.rental_month, invoice)}
                             </small>
                           )}
                         </>

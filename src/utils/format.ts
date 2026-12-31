@@ -40,6 +40,22 @@ export function nextDay(day: string, offset = 1) {
   return date.toISOString().slice(0, 10);
 }
 /** '2026-12' as "December 2026". */
+/** "December 2026", or the dates when the bill does not run from the 1st. */
+export function rentalPeriod(
+  month: string,
+  bill: { period_start?: string | null; period_end?: string | null },
+) {
+  const { period_start: start, period_end: end } = bill;
+  if (!start || !end) return monthLabel(month);
+  const next = new Date(end + 'T00:00:00Z');
+  next.setUTCDate(next.getUTCDate() + 1);
+  return start.endsWith('-01') &&
+    next.getUTCDate() === 1 &&
+    start.slice(0, 7) === end.slice(0, 7)
+    ? monthLabel(month)
+    : `${displayDate(start)} – ${displayDate(end)}`;
+}
+
 export function monthLabel(month: string) {
   return new Intl.DateTimeFormat(getLocale(), {
     month: 'long',

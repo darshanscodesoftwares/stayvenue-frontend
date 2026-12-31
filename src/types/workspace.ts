@@ -153,10 +153,19 @@ export type Invoice = Financials & {
   number: string | null;
   booking_id: string | null;
   booking_reference: string | null;
-  rental?: { shop: string; month: string; month_label: string };
+  rental?: {
+    shop: string;
+    month: string;
+    month_label: string;
+    period_start?: string | null;
+    period_end?: string | null;
+    rental_ends?: string | null;
+  };
   /** In lists, set for a shop rental invoice. */
   shop?: string | null;
   rental_month?: string | null;
+  period_start?: string | null;
+  period_end?: string | null;
   customer_id: string;
   customer_name: string;
   invoice_day: string;

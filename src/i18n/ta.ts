@@ -133,8 +133,12 @@ export const tamil: Readonly<Record<string, string>> = {
   'Rental ends (optional)': 'வாடகை முடிவு (விருப்பம்)',
   'Changes apply to bills created from now on. Bills already created stay as they are.':
     'மாற்றங்கள் இனி உருவாக்கும் பில்களுக்கு மட்டும் பொருந்தும். ஏற்கனவே உள்ளவை மாறாது.',
-  'A month is billed in full, even if the rental starts or ends partway. Change the amount on the draft bill if needed.':
-    'வாடகை மாதத்தின் இடையில் தொடங்கினாலும் முடிந்தாலும் முழு மாதத்திற்கும் பில் செய்யப்படும். தேவைப்பட்டால் வரைவு பில்லில் தொகையை மாற்றவும்.',
+  'The first bill starts on the rental start date, and the next ones on the same day of each month. Draft bills are created automatically on that day, each for a full month. Check the draft, then issue it.':
+    'முதல் பில் வாடகை தொடங்கும் தேதியில் தொடங்கும்; அடுத்தவை ஒவ்வொரு மாதமும் அதே தேதியில். அந்த நாளில் முழு மாதத்திற்கான வரைவு பில் தானாக உருவாகும். சரிபார்த்து வழங்கவும்.',
+  'From {0}': '{0} முதல்',
+  'Ends {0}': '{0} அன்று முடியும்',
+  'Rental ends': 'வாடகை முடிவு',
+  'Automatic on {0}': '{0} அன்று தானாக உருவாகும்',
   'Rental saved': 'வாடகை சேமிக்கப்பட்டது',
   'Add the shops first, then a tenant for each.':
     'முதலில் கடைகளைச் சேர்த்து, பின்னர் ஒவ்வொன்றிற்கும் வாடகைதாரரைச் சேர்க்கவும்.',

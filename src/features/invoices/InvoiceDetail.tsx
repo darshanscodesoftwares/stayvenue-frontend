@@ -6,7 +6,7 @@ import {
 import { demoMode } from '@/services/demoMode';
 import { printDemoInvoice } from '@/services/demoPrint';
 import { useTranslation } from '@/i18n/useLanguage';
-import { currency, displayDate, monthLabel } from '@/utils/format';
+import { currency, displayDate, rentalPeriod } from '@/utils/format';
 import { Download, FileText, Pencil, Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -319,13 +319,19 @@ export function InvoiceDetail() {
                         to={'/rentals?month=' + invoice.rental.month}
                       >
                         {invoice.rental.shop} ·{' '}
-                        {monthLabel(invoice.rental.month)}
+                        {rentalPeriod(invoice.rental.month, invoice.rental)}
                       </Link>
                     ) : (
                       t('Direct invoice')
                     )}
                   </dd>
                 </div>
+                {invoice.rental?.rental_ends && (
+                  <div>
+                    <dt>{t('Rental ends')}</dt>
+                    <dd>{displayDate(invoice.rental.rental_ends)}</dd>
+                  </div>
+                )}
                 {invoice.cancelled_reason && (
                   <div className="cancellation-reason">
                     <dt>{t('Cancellation reason')}</dt>

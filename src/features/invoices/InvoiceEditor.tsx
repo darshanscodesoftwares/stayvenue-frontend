@@ -1,7 +1,7 @@
 import { useTranslation } from '@/i18n/useLanguage';
 import { SampleFillButton } from '@/components/forms/SampleFillButton';
 import { findSampleCustomer, sampleCustomer } from '@/utils/sampleData';
-import { labelize, monthLabel } from '@/utils/format';
+import { labelize, rentalPeriod } from '@/utils/format';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -191,7 +191,9 @@ function InvoiceForm({
           prior?.booking_reference
             ? t('Booking {0}', prior.booking_reference)
             : prior?.rental
-              ? prior.rental.shop + ' · ' + monthLabel(prior.rental.month)
+              ? prior.rental.shop +
+                ' · ' +
+                rentalPeriod(prior.rental.month, prior.rental)
               : undefined
         }
       />

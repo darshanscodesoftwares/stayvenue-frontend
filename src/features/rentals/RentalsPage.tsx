@@ -28,7 +28,7 @@ import { useWorkspace } from '@/hooks/useWorkspace';
 import { useTranslation } from '@/i18n/useLanguage';
 import { errorMessage, save } from '@/services/api';
 import type { Customer } from '@/types/workspace';
-import { currency, monthLabel } from '@/utils/format';
+import { currency, displayDate, monthLabel } from '@/utils/format';
 
 type Rental = {
   shop_id: string;
@@ -48,6 +48,10 @@ type Rental = {
   security_deposit: string;
   starts_on: string;
   ends_on: string | null;
+  /** False in the last month when the final bill already covers it. */
+  billable: boolean;
+  period_start: string;
+  due: boolean;
   invoice_id: string | null;
   invoice_number: string | null;
   invoice_status: 'draft' | 'issued';
@@ -81,7 +85,9 @@ export function RentalsPage() {
   const month = chosen ?? result.data?.month ?? settings?.today.slice(0, 7);
   const items = result.data?.items ?? [];
   const code = result.data?.currency;
-  const missing = items.filter((item) => item.lease_id && !item.invoice_id);
+  const missing = items.filter(
+    (item) => item.billable && item.due && !item.invoice_id,
+  );
 
   async function createBills(lease?: string) {
     setPending(true);
@@ -195,6 +201,14 @@ export function RentalsPage() {
                           >
                             {item.tenant}
                           </Link>
+                          <small className="block text-muted">
+                            {t('From {0}', displayDate(item.starts_on))}
+                          </small>
+                          {item.ends_on && (
+                            <small className="block text-muted">
+                              {t('Ends {0}', displayDate(item.ends_on))}
+                            </small>
+                          )}
                         </td>
                         <td>
                           {currency(item.monthly_rent, code)}
@@ -219,15 +233,27 @@ export function RentalsPage() {
                               </span>
                               <ArrowRight size={15} aria-hidden="true" />
                             </Link>
+                          ) : !item.billable ? (
+                            '—'
                           ) : (
-                            <button
-                              type="button"
-                              className="button secondary"
-                              disabled={pending}
-                              onClick={() => void createBills(item.lease_id!)}
-                            >
-                              {t('Create bill')}
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                className="button secondary"
+                                disabled={pending}
+                                onClick={() => void createBills(item.lease_id!)}
+                              >
+                                {t('Create bill')}
+                              </button>
+                              {!item.due && (
+                                <small className="block text-muted">
+                                  {t(
+                                    'Automatic on {0}',
+                                    displayDate(item.period_start),
+                                  )}
+                                </small>
+                              )}
+                            </>
                           )}
                         </td>
                         <td>
@@ -487,6 +513,7 @@ function LeaseDialog({
           <input
             name="ends_on"
             type="date"
+            min={form.starts_on || undefined}
             value={form.ends_on}
             onChange={(event) => change({ ends_on: event.target.value })}
           />
@@ -496,7 +523,7 @@ function LeaseDialog({
         {t(
           existing
             ? 'Changes apply to bills created from now on. Bills already created stay as they are.'
-            : 'A month is billed in full, even if the rental starts or ends partway. Change the amount on the draft bill if needed.',
+            : 'The first bill starts on the rental start date, and the next ones on the same day of each month. Draft bills are created automatically on that day, each for a full month. Check the draft, then issue it.',
         )}
       </p>
     </Dialog>
