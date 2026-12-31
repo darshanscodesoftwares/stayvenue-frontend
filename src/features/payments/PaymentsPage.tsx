@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/tables/DataTable';
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
 import { demoMode } from '@/services/demoMode';
@@ -73,7 +74,7 @@ export function PaymentsTable({
       {actions}
       {items.length ? (
         <div className="table-scroll">
-          <table>
+          <DataTable>
             <thead>
               <tr>
                 <th>{t('Receipt')}</th>
@@ -147,7 +148,7 @@ export function PaymentsTable({
                 );
               })}
             </tbody>
-          </table>
+          </DataTable>
         </div>
       ) : (
         <Empty title={label} />

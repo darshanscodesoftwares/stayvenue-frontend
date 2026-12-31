@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/tables/DataTable';
 import { getLocale } from '@/i18n/language';
 import { useTranslation } from '@/i18n/useLanguage';
 import {
@@ -215,7 +216,7 @@ export function DashboardPage() {
           <ErrorState message={balances.error} retry={balances.reload} />
         ) : balances.data?.items.length ? (
           <div className="table-scroll">
-            <table>
+            <DataTable>
               <thead>
                 <tr>
                   <th>{t('Booking')}</th>
@@ -239,7 +240,7 @@ export function DashboardPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         ) : (
           <p className="today-balance-empty">

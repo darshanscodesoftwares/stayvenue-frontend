@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/tables/DataTable';
 import { savedToast } from '@/components/common/savedToast';
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
@@ -172,7 +173,7 @@ export function RentalsPage() {
           />
         ) : (
           <div className="table-scroll">
-            <table>
+            <DataTable>
               <thead>
                 <tr>
                   <th>{t('Shop')}</th>
@@ -332,7 +333,7 @@ export function RentalsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         )}
       </section>

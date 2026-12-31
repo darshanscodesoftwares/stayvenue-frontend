@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/tables/DataTable';
 import { useTranslation } from '@/i18n/useLanguage';
 import { currency, displayDate, labelize } from '@/utils/format';
 
@@ -15,7 +16,7 @@ export function FinancialLines({
   const t = useTranslation();
   return (
     <div className="table-scroll">
-      <table>
+      <DataTable>
         <thead>
           <tr>
             <th>{t('Description')}</th>
@@ -57,7 +58,7 @@ export function FinancialLines({
             </tr>
           ))}
         </tbody>
-      </table>
+      </DataTable>
     </div>
   );
 }

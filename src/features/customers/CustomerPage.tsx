@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/tables/DataTable';
 import { useTranslation } from '@/i18n/useLanguage';
 import { currency, displayDate, labelize } from '@/utils/format';
 import { Link } from 'react-router-dom';
@@ -102,7 +103,7 @@ export function CustomerPage() {
           </div>
           {bookings.length ? (
             <div className="table-scroll">
-              <table>
+              <DataTable>
                 <thead>
                   <tr>
                     <th>{t('Booking')}</th>
@@ -137,7 +138,7 @@ export function CustomerPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
           ) : (
             <Empty title={t('No bookings for this customer')} />
@@ -150,7 +151,7 @@ export function CustomerPage() {
         </div>
         {invoices.length ? (
           <div className="table-scroll">
-            <table>
+            <DataTable>
               <thead>
                 <tr>
                   <th>{t('Invoice')}</th>
@@ -178,7 +179,7 @@ export function CustomerPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         ) : (
           <Empty title={t('No invoices for this customer')} />
@@ -190,7 +191,7 @@ export function CustomerPage() {
         </div>
         {payments.length ? (
           <div className="table-scroll">
-            <table>
+            <DataTable>
               <thead>
                 <tr>
                   <th>{t('Receipt')}</th>
@@ -211,7 +212,7 @@ export function CustomerPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         ) : (
           <Empty title={t('No payments for this customer')} />

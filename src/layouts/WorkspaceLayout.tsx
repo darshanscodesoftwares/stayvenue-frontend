@@ -236,6 +236,25 @@ export function WorkspaceLayout({ appName }: { appName: string }) {
             );
           })}
         </nav>
+        <div className="sidebar-account">
+          <div>
+            <span className="avatar">{initials}</span>
+            <span className="account-text">
+              <strong>{user?.name}</strong>
+              <small>
+                {user?.role === 'admin' ? t('Administrator') : t('Staff')}
+              </small>
+            </span>
+          </div>
+          <LanguageSwitcher />
+          <button
+            className="button secondary"
+            onClick={() => void logout()}
+            disabled={signingOut}
+          >
+            <LogOut size={17} /> {t('Sign out')}
+          </button>
+        </div>
       </aside>
       <div className="workspace-main">
         <header className="topbar">

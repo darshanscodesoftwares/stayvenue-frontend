@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/tables/DataTable';
 import { savedToast } from '@/components/common/savedToast';
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
@@ -68,7 +69,7 @@ export function StaffPage() {
           <ErrorState message={data.error} retry={data.reload} />
         ) : items.length ? (
           <div className="table-scroll">
-            <table>
+            <DataTable>
               <thead>
                 <tr>
                   <th>{t('Name')}</th>
@@ -114,7 +115,7 @@ export function StaffPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         ) : (
           <Empty title={t('No matching accounts')} />

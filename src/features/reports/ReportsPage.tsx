@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/tables/DataTable';
 import { useTranslation } from '@/i18n/useLanguage';
 import { currency, displayDate, labelize } from '@/utils/format';
 import { Download, Printer, Search } from 'lucide-react';
@@ -212,8 +213,8 @@ export function ReportsPage() {
         ) : data.error ? (
           <ErrorState message={data.error} retry={data.reload} />
         ) : data.data?.items.length ? (
-          <div className="table-scroll">
-            <table>
+          <div className="table-scroll report-table">
+            <DataTable>
               <thead>
                 <tr>
                   {data.data.columns.map((key) => (
@@ -238,7 +239,7 @@ export function ReportsPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         ) : (
           <Empty title={t('No report entries for this period')} />

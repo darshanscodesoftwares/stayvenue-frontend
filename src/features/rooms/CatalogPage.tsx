@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/tables/DataTable';
 import { savedToast } from '@/components/common/savedToast';
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
@@ -490,7 +491,7 @@ export function CatalogPage({
           <ErrorState message={data.error} retry={data.reload} />
         ) : data.data?.items.length ? (
           <div className="table-scroll">
-            <table>
+            <DataTable>
               <thead>
                 <tr>
                   {visibleColumns.map((key) => (
@@ -566,7 +567,7 @@ export function CatalogPage({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         ) : (
           <Empty

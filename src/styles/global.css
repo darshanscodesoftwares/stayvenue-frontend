@@ -370,7 +370,8 @@ button:active:not(:disabled),
 }
 .mobile-menu,
 .mobile-close,
-.mobile-scrim {
+.mobile-scrim,
+.sidebar-account {
   display: none;
 }
 .workspace-content {
@@ -1670,4 +1671,326 @@ textarea {
 .sync-list small {
   display: block;
   opacity: 0.7;
+}
+
+/* ---- Phones ---- (not paper, which is as narrow) */
+@media screen and (max-width: 760px) {
+  /* Larger targets, and text that iPhones do not zoom into. */
+  input:not([type='checkbox']),
+  select,
+  textarea,
+  .language-switcher select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .button,
+  .nav-link,
+  .segmented button {
+    min-height: 44px;
+  }
+  .icon-button,
+  .line-editor-header .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+  .text-button {
+    min-height: 40px;
+    white-space: normal;
+    text-align: left;
+  }
+  .sync-button {
+    min-height: 34px;
+  }
+
+  /* The top bar keeps to the page and the state of the connection. */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding: 0 12px 0 4px;
+  }
+  .breadcrumbs {
+    flex: 1;
+    gap: 4px;
+  }
+  .breadcrumbs > strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.95rem;
+  }
+  .breadcrumbs > span,
+  .breadcrumbs > svg,
+  .topbar-account > :is(.language-switcher, .avatar, .account-text, .sign-out) {
+    display: none;
+  }
+  .topbar-account {
+    flex: none;
+  }
+  .sidebar {
+    width: min(290px, 84vw);
+  }
+  .sidebar-account {
+    display: grid;
+    gap: 10px;
+    padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+  }
+  .sidebar-account > div:first-child {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .sidebar-account .account-text {
+    display: grid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .sidebar-account .language-switcher select {
+    width: 100%;
+  }
+
+  .login-header {
+    flex-wrap: wrap;
+  }
+  .login-brand {
+    font-size: 1.05rem;
+  }
+  .password-field button {
+    top: 1px;
+    right: 1px;
+  }
+
+  .workspace-content {
+    padding: 14px 12px 28px;
+  }
+  .page-title {
+    align-items: stretch;
+    margin-bottom: 16px;
+  }
+  .page-title h1 {
+    font-size: 1.75rem;
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+  }
+  .page-actions > * {
+    flex: 1 1 auto;
+  }
+  .panel-heading {
+    flex-wrap: wrap;
+    padding: 15px 14px 10px;
+  }
+  .panel-body {
+    padding: 14px;
+  }
+
+  /* Filters in two columns, with the search above them. */
+  .toolbar:not(.calendar-toolbar):has(> :is(.search-field, .field)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    padding: 12px;
+  }
+  .toolbar > .search-field {
+    grid-column: 1 / -1;
+    max-width: none;
+    min-width: 0;
+  }
+  .toolbar > :is(select, input[type='date']) {
+    width: 100%;
+    min-width: 0;
+  }
+  .toolbar > select {
+    padding-inline: 9px 4px;
+  }
+  /* A lone list before two dates gets its own line, so the dates pair up. */
+  .toolbar > select:has(+ input[type='date'] + input[type='date']:last-child) {
+    grid-column: 1 / -1;
+  }
+  .toolbar > .segmented {
+    justify-self: start;
+  }
+  .segmented button {
+    min-width: 44px;
+  }
+
+  /* Each row of a table becomes a card. */
+  .data-table,
+  .data-table tbody,
+  .data-table tr {
+    display: block;
+    white-space: normal;
+  }
+  .data-table thead {
+    display: none;
+  }
+  .data-table tr {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .data-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .data-table td {
+    display: flow-root;
+    max-width: none;
+    overflow: visible;
+    padding: 4px 0;
+    border: 0;
+    text-align: right;
+    overflow-wrap: anywhere;
+    font-size: 0.9rem;
+  }
+  .data-table td[data-empty] {
+    display: none;
+  }
+  .data-table td::before {
+    content: attr(data-label);
+    float: left;
+    margin-right: 14px;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+  .data-table td:first-child {
+    padding-bottom: 6px;
+    text-align: left;
+    font-size: 1rem;
+    font-weight: 650;
+  }
+  .data-table td:first-child::before,
+  .data-table td:has(.row-actions, .icon-button)::before {
+    content: none;
+  }
+  .record-link {
+    display: inline-block;
+    padding: 9px 0;
+    margin: -9px 0;
+  }
+  .back-link {
+    min-height: 44px;
+    margin: -8px 0 0;
+    padding-right: 16px;
+  }
+  .data-table tr:hover td {
+    background: none;
+  }
+  .bill-link {
+    text-align: left;
+  }
+  .pagination {
+    padding: 6px 14px;
+  }
+
+  /* A report has a card for every day, so its amounts go side by side. */
+  .report-table .data-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 14px;
+  }
+  .report-table .data-table td {
+    padding: 0;
+    text-align: left;
+  }
+  .report-table .data-table td:first-child {
+    grid-column: 1 / -1;
+  }
+  .report-table .data-table td:not(:first-child)::before {
+    display: block;
+    float: none;
+    margin: 0;
+  }
+
+  /* The month as a list of the days that have something on. */
+  .calendar {
+    display: block;
+    min-width: 0;
+  }
+  .calendar-heading,
+  .calendar-day-muted,
+  .calendar-cell:not(:has(.calendar-event)) {
+    display: none;
+  }
+  .calendar-cell {
+    min-height: 0;
+    padding: 12px 14px;
+    border-right: 0;
+  }
+  .calendar-cell > strong {
+    font-size: 0;
+  }
+  .calendar-cell > strong::before {
+    content: attr(data-day);
+    font-size: 0.88rem;
+  }
+  .calendar-event {
+    padding: 10px;
+    white-space: normal;
+    font-size: 0.86rem;
+  }
+  .calendar-toolbar {
+    justify-content: space-between;
+  }
+
+  /* Popups fill the width, and their buttons stay in view. */
+  .dialog {
+    width: calc(100vw - 16px);
+    max-width: none;
+    max-height: calc(100dvh - 16px);
+  }
+  .dialog-header,
+  .dialog-footer {
+    position: sticky;
+    z-index: 2;
+    background: var(--surface);
+  }
+  .dialog-header {
+    top: 0;
+    padding: 8px 8px 8px 16px;
+  }
+  .dialog-footer {
+    bottom: 0;
+    padding: 10px 14px;
+  }
+  .dialog-footer .button,
+  .form-actions .button {
+    flex: 1 1 auto;
+  }
+  .dialog-body {
+    padding: 14px;
+  }
+  .clash .button {
+    flex: 1 1 100%;
+    white-space: normal;
+  }
+  .clash :is(th, td) {
+    padding: 8px 6px;
+  }
+
+  .cancellation-rules,
+  .cancellation-rules :is(tbody, tr, th, td) {
+    display: block;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border: 0;
+  }
+  .cancellation-rules thead {
+    display: none;
+  }
+  .cancellation-rules tr {
+    display: grid;
+    gap: 8px;
+    padding: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .cancellation-rules tbody th {
+    font-size: 0.95rem;
+  }
+}
+@media (max-width: 520px) {
+  .input-grid {
+    grid-template-columns: 1fr;
+  }
 }

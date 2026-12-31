@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/tables/DataTable';
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
 import { getLocale } from '@/i18n/language';
@@ -254,7 +255,7 @@ export function BookingList() {
                       key={day}
                       className={`calendar-cell${day.startsWith(month) ? '' : ' calendar-day-muted'}`}
                     >
-                      <strong>
+                      <strong data-day={displayDate(day)}>
                         {Number(day.slice(-2))}
                         {day === settings?.today ? t(' · Today') : ''}
                       </strong>
@@ -313,7 +314,7 @@ export function BookingList() {
               <ErrorState message={list.error} retry={list.reload} />
             ) : list.data?.items.length ? (
               <div className="table-scroll">
-                <table>
+                <DataTable>
                   <thead>
                     <tr>
                       <th>{t('Reference')}</th>
@@ -370,7 +371,7 @@ export function BookingList() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </DataTable>
               </div>
             ) : (
               <Empty

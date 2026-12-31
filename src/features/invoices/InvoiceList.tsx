@@ -1,3 +1,4 @@
+import { DataTable } from '@/components/tables/DataTable';
 import { DeleteButton } from '@/components/common/DeleteButton';
 import { SyncTag } from '@/components/common/SyncTag';
 import { useTranslation } from '@/i18n/useLanguage';
@@ -112,7 +113,7 @@ export function InvoiceList({ rental = false }: { rental?: boolean }) {
           <ErrorState message={data.error} retry={data.reload} />
         ) : data.data?.items.length ? (
           <div className="table-scroll">
-            <table>
+            <DataTable>
               <thead>
                 <tr>
                   <th>{t('Invoice')}</th>
@@ -191,7 +192,7 @@ export function InvoiceList({ rental = false }: { rental?: boolean }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </div>
         ) : (
           <Empty
